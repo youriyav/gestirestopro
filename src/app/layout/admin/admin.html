@@ -59,8 +59,8 @@
         </svg>
       </button>
 
-      <!-- Sidebar à gauche - Responsive : bascule selon le mode impersonation -->
-      @if (authService.isImpersonating()) {
+      <!-- Sidebar à gauche - Responsive : bascule selon le mode impersonation OU une connexion directe restaurant-scopée sous /restaurant-view -->
+      @if (showRestaurantContextSidebar()) {
         <app-impersonation-sidebar
           [isOpen]="sidebarOpen()"
           (closeSidebar)="closeSidebar()"

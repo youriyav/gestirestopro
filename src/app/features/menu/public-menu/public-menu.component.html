@@ -49,11 +49,11 @@
     </div>
 
     <div class="mt-6 max-w-md mx-auto">
-      <label class="sr-only" for="menu-search">Rechercher un plat</label>
+      <label class="sr-only" for="menu-search">Rechercher un article</label>
       <input
         id="menu-search"
         type="search"
-        placeholder="Rechercher un plat…"
+        placeholder="Rechercher un article…"
         class="w-full rounded-full border border-menu-ink-soft/20 bg-white px-5 py-3 text-menu-ink placeholder:text-menu-ink-soft/60 focus-visible:outline-2 focus-visible:outline-menu-saffron"
         [value]="searchTerm()"
         (input)="onSearchInput($event)"
@@ -93,7 +93,7 @@
             Résultats <span class="text-menu-ink-soft text-base font-normal">({{ filteredItems().length }})</span>
           </h2>
           @if (filteredItems().length === 0) {
-            <p class="text-menu-ink-soft">Aucun plat ne correspond à votre recherche.</p>
+            <p class="text-menu-ink-soft">Aucun article ne correspond à votre recherche.</p>
           } @else {
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
               @for (item of filteredItems(); track item.id) {

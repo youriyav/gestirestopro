@@ -31,6 +31,10 @@ export interface RestaurantTable {
   assignedStaffId?: string | null;
   assignedStaff?: AssignedStaff | null;
   orderItems?: TableOrderItem[];
+  /** Opened from the till (second customer of a table, counter…), closed once paid or cleared. */
+  isVirtual?: boolean;
+  /** Real table a virtual one was split from ("T3" for "T3-B"); null when standalone. */
+  parentTableId?: string | null;
 }
 
 export interface CreateTableDto {

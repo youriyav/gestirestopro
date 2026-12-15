@@ -96,7 +96,10 @@
                 [class.border-menu-saffron]="selectedEmplacementId() === emplacement.id && !query()"
                 [class.border-transparent]="!(selectedEmplacementId() === emplacement.id && !query())"
               >
-                <span class="flex-1 min-w-0 truncate font-menu-heading font-bold text-sm text-menu-ink">{{ emplacement.name }}</span>
+                <span class="flex-1 min-w-0">
+                  <span class="block truncate font-menu-heading font-bold text-sm text-menu-ink">{{ emplacement.name }}</span>
+                  <span class="block truncate text-xs text-menu-ink-soft">{{ menuName(emplacement) }}</span>
+                </span>
                 <span class="text-xs text-menu-ink-soft tabular-nums">{{ tableCount(emplacement.id) }}</span>
               </button>
               <span class="flex items-center gap-1 shrink-0">
@@ -413,6 +416,18 @@
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Nom</label>
             <input formControlName="name" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Terrasse" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Menu</label>
+            <select formControlName="menuId" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+              <option value="">Menu par défaut</option>
+              @for (menu of menus(); track menu.id) {
+                @if (!menu.isDefault) {
+                  <option [value]="menu.id">{{ menu.name }}</option>
+                }
+              }
+            </select>
+            <p class="text-xs text-menu-ink-soft">Les tables de cet emplacement vendent aux prix de ce menu.</p>
           </div>
         </div>
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2">

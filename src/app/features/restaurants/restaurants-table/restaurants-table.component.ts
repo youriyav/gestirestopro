@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RestaurantsService, Restaurant } from '@app/core/services/restaurants.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/shared/services/toast.service';
@@ -12,14 +12,14 @@ import { PowerIcon } from '@app/components/ui/icons/power/power.icon';
 import { TrashIcon } from '@app/components/ui/icons/trash/trash.icon';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+type Step = 1 | 2 | 3;
+
+/** Contrôles validés à chaque étape du formulaire restaurant. */
+const STEP_CONTROLS: Record<Step, string[]> = {
+  1: ['name', 'city', 'phone', 'address', 'hours'],
+  2: ['owner'],
+  3: ['plan', 'status'],
+};
 
 @Component({
   selector: 'app-restaurants-table',
@@ -54,7 +54,17 @@ export class RestaurantsTableComponent implements OnInit {
   dialogMode = signal<'create' | 'edit' | null>(null);
   editingId = signal<string | null>(null);
   isSaving = signal<boolean>(false);
-  private slugTouched = false;
+
+  // Stepper (création et modification) : 1. Restaurant, 2. Propriétaire, 3. Formule.
+  readonly steps: { n: Step; label: string; optional?: boolean }[] = [
+    { n: 1, label: 'Restaurant' },
+    { n: 2, label: 'Propriétaire' },
+    { n: 3, label: 'Formule', optional: true },
+  ];
+  step = signal<Step>(1);
+  /** En modification : le restaurant a-t-il déjà un propriétaire ? (sinon, création complète) */
+  hasOwner = signal<boolean>(false);
+  isOwnerLoading = signal<boolean>(false);
 
   pendingDelete = signal<Restaurant | null>(null);
   isDeleting = signal<boolean>(false);
@@ -63,13 +73,21 @@ export class RestaurantsTableComponent implements OnInit {
 
   form: FormGroup = this.fb.group({
     name: ['', [Validators.required]],
-    slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)]],
     city: ['Bangui'],
     address: [''],
     phone: [''],
     hours: [''],
     plan: ['essentiel', [Validators.required]],
     status: ['trial', [Validators.required]],
+    // Propriétaire : le mot de passe n'est obligatoire qu'à sa création
+    // (voir setPasswordRequired) — vide en modification = inchangé.
+    owner: this.fb.group({
+      first_name: ['', [Validators.required]],
+      last_name: ['', [Validators.required]],
+      email: ['', [Validators.required, Validators.email]],
+      phone: ['', [Validators.required]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+    }),
   });
 
   ngOnInit(): void {
@@ -153,17 +171,18 @@ export class RestaurantsTableComponent implements OnInit {
   openCreate(): void {
     this.dialogMode.set('create');
     this.editingId.set(null);
-    this.slugTouched = false;
+    this.step.set(1);
+    this.hasOwner.set(false);
     this.form.reset({ city: 'Bangui', plan: 'essentiel', status: 'trial' });
+    this.setPasswordRequired(true);
   }
 
   openEdit(restaurant: Restaurant): void {
     this.dialogMode.set('edit');
     this.editingId.set(restaurant.id);
-    this.slugTouched = true;
+    this.step.set(1);
     this.form.reset({
       name: restaurant.name,
-      slug: restaurant.slug,
       city: restaurant.city,
       address: restaurant.address ?? '',
       phone: restaurant.phone ?? '',
@@ -171,6 +190,39 @@ export class RestaurantsTableComponent implements OnInit {
       plan: restaurant.plan,
       status: restaurant.status,
     });
+    this.loadOwner(restaurant.id);
+  }
+
+  private loadOwner(restaurantId: string): void {
+    this.hasOwner.set(false);
+    this.setPasswordRequired(true);
+    this.isOwnerLoading.set(true);
+    this.restaurantsService.findOne(restaurantId).subscribe({
+      next: (response) => {
+        const owner = response.data?.owner;
+        if (owner && this.editingId() === restaurantId) {
+          this.hasOwner.set(true);
+          this.setPasswordRequired(false);
+          this.form.get('owner')?.patchValue({
+            first_name: owner.first_name,
+            last_name: owner.last_name,
+            email: owner.email,
+            phone: owner.phone,
+          });
+        }
+        this.isOwnerLoading.set(false);
+      },
+      error: () => {
+        this.toastService.error('Impossible de charger le propriétaire de ce restaurant.');
+        this.isOwnerLoading.set(false);
+      },
+    });
+  }
+
+  private setPasswordRequired(required: boolean): void {
+    const password = this.form.get('owner.password');
+    password?.setValidators(required ? [Validators.required, Validators.minLength(8)] : [Validators.minLength(8)]);
+    password?.updateValueAndValidity();
   }
 
   closeDialog(): void {
@@ -178,25 +230,60 @@ export class RestaurantsTableComponent implements OnInit {
     this.editingId.set(null);
   }
 
-  onNameInput(): void {
-    if (this.slugTouched) return;
-    this.form.get('slug')?.setValue(slugify(this.form.get('name')?.value ?? ''));
+  // ----- Stepper -----
+
+  private stepControls(n: Step): AbstractControl[] {
+    return STEP_CONTROLS[n].map((name) => this.form.get(name)).filter((c): c is AbstractControl => !!c);
   }
 
-  onSlugInput(): void {
-    this.slugTouched = true;
+  isStepValid(n: Step): boolean {
+    return this.stepControls(n).every((c) => c.valid);
+  }
+
+  next(): void {
+    const current = this.step();
+    if (!this.isStepValid(current)) {
+      this.stepControls(current).forEach((c) => c.markAllAsTouched());
+      return;
+    }
+    if (current < 3) this.step.set((current + 1) as Step);
+  }
+
+  previous(): void {
+    const current = this.step();
+    if (current > 1) this.step.set((current - 1) as Step);
+  }
+
+  /** Retour libre vers une étape déjà atteinte ; en avant, uniquement via « Suivant ». */
+  goTo(n: Step): void {
+    if (n <= this.step()) this.step.set(n);
+  }
+
+  /** Entrée dans un champ : avance d'une étape, ne soumet qu'à la dernière. */
+  onFormSubmit(): void {
+    if (this.step() < 3) {
+      this.next();
+      return;
+    }
+    this.submit();
   }
 
   submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
+    for (const n of [1, 2, 3] as Step[]) {
+      if (!this.isStepValid(n)) {
+        this.step.set(n);
+        this.stepControls(n).forEach((c) => c.markAllAsTouched());
+        return;
+      }
     }
 
-    const value = { ...this.form.value };
+    const value = { ...this.form.value, owner: { ...this.form.value.owner } };
     const editingId = this.editingId();
     if (editingId) {
       delete value.plan; // immuable après création, ignoré côté backend de toute façon
+    }
+    if (!value.owner.password) {
+      delete value.owner.password; // vide en modification = mot de passe inchangé
     }
 
     this.isSaving.set(true);
@@ -205,15 +292,24 @@ export class RestaurantsTableComponent implements OnInit {
       : this.restaurantsService.create(value);
 
     request.subscribe({
-      next: () => {
-        this.toastService.success(editingId ? 'Restaurant modifié.' : 'Restaurant ajouté.');
+      next: (response) => {
+        const accessCode = response.data?.owner?.accessCode;
+        if (!editingId && accessCode) {
+          this.toastService.success(`Restaurant ajouté. Code d'accès mobile du propriétaire : ${accessCode}`, 8000);
+        } else {
+          this.toastService.success(editingId ? 'Restaurant modifié.' : 'Restaurant ajouté.');
+        }
         this.isSaving.set(false);
         this.closeDialog();
         this.load();
       },
       error: (err) => {
         this.isSaving.set(false);
-        const message = err?.error?.error?.message || err?.error?.message;
+        const message: string = err?.error?.error?.message || err?.error?.message || '';
+        // Email / numéro du propriétaire déjà utilisé : retour à l'étape concernée.
+        if (err?.status === 409 && /email|numéro/i.test(String(message))) {
+          this.step.set(2);
+        }
         this.toastService.error(message || "Impossible d'enregistrer ce restaurant.");
       },
     });

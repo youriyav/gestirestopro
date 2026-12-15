@@ -28,6 +28,7 @@ export interface UpdateUserDto {
   password?: string;
   role?: string;
   isActivate?: boolean;
+  accessCode?: string;
 }
 
 export interface CreateUserDto {

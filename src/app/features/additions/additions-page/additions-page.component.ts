@@ -96,6 +96,9 @@ export class AdditionsPageComponent implements OnInit, OnDestroy {
   }
 
   itemsSummary(addition: Addition): string {
-    return addition.items.map((item) => `${item.quantity}x ${item.name}`).join(', ');
+    // « hors menu » : nom et prix saisis par le caissier, à contrôler.
+    return addition.items
+      .map((item) => `${item.quantity}x ${item.name}${item.menuItemId ? '' : ' (hors menu)'}`)
+      .join(', ');
   }
 }

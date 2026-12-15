@@ -132,71 +132,204 @@
           ×
         </button>
       </div>
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1.5 sm:col-span-2">
-            <label class="text-sm font-medium text-menu-ink">Nom</label>
-            <input formControlName="name" (input)="onNameInput()" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Le Bangui Chic" />
-            @if (form.get('name')?.invalid && form.get('name')?.touched) {
-              <p class="text-xs text-menu-error">Ce champ est obligatoire.</p>
-            }
-          </div>
-          <div class="flex flex-col gap-1.5 sm:col-span-2">
-            <label class="text-sm font-medium text-menu-ink">Slug (URL publique)</label>
-            <input formControlName="slug" (input)="onSlugInput()" class="p-3 rounded-xl border border-menu-cream-2 font-menu-mono text-sm" placeholder="le-bangui-chic" />
-            @if (form.get('slug')?.invalid && form.get('slug')?.touched) {
-              <p class="text-xs text-menu-error">Minuscules, chiffres et tirets uniquement.</p>
-            }
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-menu-ink">Ville</label>
-            <input formControlName="city" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Bangui" />
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-menu-ink">Téléphone</label>
-            <input formControlName="phone" class="p-3 rounded-xl border border-menu-cream-2" placeholder="+236 70 12 34 56" />
-          </div>
-          <div class="flex flex-col gap-1.5 sm:col-span-2">
-            <label class="text-sm font-medium text-menu-ink">Adresse</label>
-            <input formControlName="address" class="p-3 rounded-xl border border-menu-cream-2" placeholder="12 Avenue de l'Indépendance" />
-          </div>
-          <div class="flex flex-col gap-1.5 sm:col-span-2">
-            <label class="text-sm font-medium text-menu-ink">Horaires</label>
-            <input formControlName="hours" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Lun-Dim : 08h-22h" />
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-menu-ink">Formule</label>
-            @if (dialogMode() === 'edit') {
-              <span class="p-3 rounded-xl bg-menu-cream-2 text-menu-ink-soft text-sm">
-                {{ planLabel(form.get('plan')?.value) }} (non modifiable)
+      <!-- Indicateur d'étapes -->
+      <ol class="flex items-center gap-2 px-6 pt-4">
+        @for (s of steps; track s.n; let last = $last) {
+          <li class="flex items-center gap-2" [class.flex-1]="!last">
+            <button
+              type="button"
+              (click)="goTo(s.n)"
+              [disabled]="s.n > step()"
+              class="flex items-center gap-2 disabled:cursor-default"
+              [attr.aria-current]="s.n === step() ? 'step' : null"
+            >
+              <span
+                class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
+                [class.bg-menu-saffron]="s.n === step()"
+                [class.text-white]="s.n === step()"
+                [class.bg-menu-trial-bg]="s.n < step()"
+                [class.text-menu-saffron-deep]="s.n < step()"
+                [class.bg-menu-cream-2]="s.n > step()"
+                [class.text-menu-ink-soft]="s.n > step()"
+              >{{ s.n }}</span>
+              <span class="text-sm whitespace-nowrap" [class.font-semibold]="s.n === step()" [class.text-menu-ink]="s.n <= step()" [class.text-menu-ink-soft]="s.n > step()">
+                {{ s.label }}
+                @if (s.optional) {
+                  <span class="text-xs text-menu-ink-soft font-normal">(optionnel)</span>
+                }
               </span>
-            } @else {
-              <select formControlName="plan" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
-                <option value="essentiel">Essentiel</option>
-                <option value="pro">Pro</option>
-                <option value="business">Business</option>
-              </select>
+            </button>
+            @if (!last) {
+              <span class="h-px flex-1 bg-menu-cream-2" aria-hidden="true"></span>
             }
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-menu-ink">Statut</label>
-            <select formControlName="status" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
-              <option value="trial">Essai</option>
-              <option value="active">Actif</option>
-              <option value="suspended">Suspendu</option>
-            </select>
-          </div>
+          </li>
+        }
+      </ol>
+
+      <form [formGroup]="form" (ngSubmit)="onFormSubmit()">
+        <div class="p-6 max-h-[65vh] overflow-y-auto">
+          @switch (step()) {
+            @case (1) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5 sm:col-span-2">
+                  <label class="text-sm font-medium text-menu-ink">Nom</label>
+                  <input formControlName="name" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Le Bangui Chic" />
+                  @if (form.get('name')?.invalid && form.get('name')?.touched) {
+                    <p class="text-xs text-menu-error">Ce champ est obligatoire.</p>
+                  } @else if (dialogMode() === 'create') {
+                    <p class="text-xs text-menu-ink-soft">L'adresse du menu public est générée automatiquement à partir du nom.</p>
+                  }
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-menu-ink">Ville</label>
+                  <input formControlName="city" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Bangui" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-menu-ink">Téléphone</label>
+                  <input formControlName="phone" class="p-3 rounded-xl border border-menu-cream-2" placeholder="+236 70 12 34 56" />
+                </div>
+                <div class="flex flex-col gap-1.5 sm:col-span-2">
+                  <label class="text-sm font-medium text-menu-ink">Adresse</label>
+                  <input formControlName="address" class="p-3 rounded-xl border border-menu-cream-2" placeholder="12 Avenue de l'Indépendance" />
+                </div>
+                <div class="flex flex-col gap-1.5 sm:col-span-2">
+                  <label class="text-sm font-medium text-menu-ink">Horaires</label>
+                  <input formControlName="hours" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Lun-Dim : 08h-22h" />
+                </div>
+              </div>
+            }
+            @case (2) {
+              @if (isOwnerLoading()) {
+                <p class="text-sm text-menu-ink-soft">Chargement du propriétaire...</p>
+              } @else {
+                <div formGroupName="owner" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <p class="sm:col-span-2 text-xs text-menu-ink-soft">
+                    @if (dialogMode() === 'edit' && hasOwner()) {
+                      Le code d'accès mobile se gère depuis Paramètres, une fois dans le restaurant.
+                    } @else if (dialogMode() === 'edit') {
+                      Ce restaurant n'a pas encore de propriétaire : il sera créé avec un code d'accès mobile à 4 chiffres.
+                    } @else {
+                      Un code d'accès mobile à 4 chiffres sera généré automatiquement.
+                    }
+                  </p>
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-menu-ink">Prénom</label>
+                    <input formControlName="first_name" class="p-3 rounded-xl border border-menu-cream-2" />
+                    @if (form.get('owner.first_name')?.invalid && form.get('owner.first_name')?.touched) {
+                      <p class="text-xs text-menu-error">Ce champ est obligatoire.</p>
+                    }
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-menu-ink">Nom</label>
+                    <input formControlName="last_name" class="p-3 rounded-xl border border-menu-cream-2" />
+                    @if (form.get('owner.last_name')?.invalid && form.get('owner.last_name')?.touched) {
+                      <p class="text-xs text-menu-error">Ce champ est obligatoire.</p>
+                    }
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-menu-ink">Email</label>
+                    <input formControlName="email" type="email" class="p-3 rounded-xl border border-menu-cream-2" placeholder="proprietaire@exemple.com" />
+                    @if (form.get('owner.email')?.invalid && form.get('owner.email')?.touched) {
+                      <p class="text-xs text-menu-error">Email invalide.</p>
+                    }
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-menu-ink">Téléphone</label>
+                    <input formControlName="phone" type="tel" class="p-3 rounded-xl border border-menu-cream-2" placeholder="70 12 34 56" />
+                    @if (form.get('owner.phone')?.invalid && form.get('owner.phone')?.touched) {
+                      <p class="text-xs text-menu-error">Ce champ est obligatoire.</p>
+                    }
+                  </div>
+                  <div class="flex flex-col gap-1.5 sm:col-span-2">
+                    <label class="text-sm font-medium text-menu-ink">Mot de passe (connexion web)</label>
+                    <input
+                      formControlName="password"
+                      type="password"
+                      autocomplete="new-password"
+                      class="p-3 rounded-xl border border-menu-cream-2"
+                      [placeholder]="hasOwner() ? 'Laisser vide pour ne pas le changer' : ''"
+                    />
+                    @if (form.get('owner.password')?.invalid && form.get('owner.password')?.touched) {
+                      <p class="text-xs text-menu-error">8 caractères minimum.</p>
+                    }
+                  </div>
+                </div>
+              }
+            }
+            @case (3) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <p class="sm:col-span-2 text-xs text-menu-ink-soft">
+                  @if (dialogMode() === 'create') {
+                    Facultatif — par défaut : formule Essentiel, en période d'essai.
+                  } @else {
+                    Facultatif — la formule n'est pas modifiable après la création.
+                  }
+                </p>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-menu-ink">Formule</label>
+                  @if (dialogMode() === 'edit') {
+                    <span class="p-3 rounded-xl bg-menu-cream-2 text-menu-ink-soft text-sm">
+                      {{ planLabel(form.get('plan')?.value) }} (non modifiable)
+                    </span>
+                  } @else {
+                    <select formControlName="plan" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+                      <option value="essentiel">Essentiel</option>
+                      <option value="pro">Pro</option>
+                      <option value="business">Business</option>
+                    </select>
+                  }
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-menu-ink">Statut</label>
+                  <select formControlName="status" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+                    <option value="trial">Essai</option>
+                    <option value="active">Actif</option>
+                    <option value="suspended">Suspendu</option>
+                  </select>
+                </div>
+              </div>
+            }
+          }
         </div>
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2">
+          @if (step() === 1) {
+            <button type="button" (click)="closeDialog()" class="px-4 py-2 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
+          } @else {
+            <button type="button" (click)="previous()" class="px-4 py-2 text-menu-ink-soft hover:text-menu-ink">← Précédent</button>
+          }
           <span class="flex-1"></span>
-          <button type="button" (click)="closeDialog()" class="px-4 py-2 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
-          <button
-            type="submit"
-            [disabled]="isSaving()"
-            class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
-          >
-            {{ isSaving() ? 'Enregistrement...' : 'Enregistrer' }}
-          </button>
+          @if (step() === 2) {
+            <button
+              type="button"
+              (click)="submit()"
+              [disabled]="isSaving() || isOwnerLoading()"
+              class="px-4 py-2 font-semibold text-menu-saffron hover:text-menu-saffron-deep disabled:opacity-60"
+            >
+              {{ dialogMode() === 'edit' ? 'Passer et enregistrer' : 'Passer et créer' }}
+            </button>
+          }
+          @if (step() < 3) {
+            <button
+              type="button"
+              (click)="next()"
+              [disabled]="step() === 2 && isOwnerLoading()"
+              class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
+            >
+              Suivant →
+            </button>
+          } @else {
+            <button
+              type="submit"
+              [disabled]="isSaving()"
+              class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
+            >
+              @if (isSaving()) {
+                Enregistrement...
+              } @else {
+                {{ dialogMode() === 'edit' ? 'Enregistrer' : 'Créer le restaurant' }}
+              }
+            </button>
+          }
         </div>
       </form>
     </div>
@@ -216,5 +349,6 @@
   [isOpen]="!!qrRestaurant()"
   [restaurantName]="qrRestaurant()?.name ?? ''"
   [slug]="qrRestaurant()?.slug ?? ''"
+  [restaurantId]="qrRestaurant()?.id ?? ''"
   (close)="closeQr()"
 />

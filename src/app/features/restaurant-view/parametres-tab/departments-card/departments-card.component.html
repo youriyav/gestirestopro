@@ -1,0 +1,71 @@
+<div class="bg-white rounded-2xl border border-menu-cream-2 p-6 w-full max-w-md">
+  <h2 class="font-menu-heading text-lg font-bold text-menu-ink mb-1">Départements</h2>
+  <p class="text-sm text-menu-ink-soft mb-4">
+    Cuisine, Bar… : chaque catégorie du menu en a un, pour le chiffre d'affaires par département et les bons de préparation imprimés en caisse.
+  </p>
+
+  @if (isLoading()) {
+    <p class="text-sm text-menu-ink-soft">Chargement...</p>
+  } @else {
+    <ul class="flex flex-col divide-y divide-menu-cream-2 mb-4">
+      @for (department of departments(); track department.id) {
+        <li class="flex items-center gap-3 py-2.5">
+          <input
+            [value]="department.name"
+            maxlength="50"
+            (blur)="rename(department, $any($event.target).value)"
+            (keydown.enter)="$any($event.target).blur()"
+            class="flex-1 min-w-0 p-2 rounded-lg border border-transparent hover:border-menu-cream-2 focus:border-menu-cream-2 text-sm font-semibold text-menu-ink"
+            aria-label="Nom du département"
+          />
+          <label class="flex items-center gap-2 text-xs text-menu-ink-soft cursor-pointer select-none shrink-0">
+            <input
+              type="checkbox"
+              [checked]="department.printsTicket"
+              (change)="togglePrintsTicket(department)"
+              class="w-4 h-4 accent-menu-saffron"
+            />
+            Imprime un bon
+          </label>
+          <button
+            type="button"
+            (click)="askDelete(department)"
+            class="p-1.5 rounded-lg text-menu-ink-soft hover:text-menu-error hover:bg-menu-error-bg transition-colors"
+            title="Supprimer"
+            aria-label="Supprimer le département"
+          >
+            <app-trash-icon class="block w-4 h-4" />
+          </button>
+        </li>
+      } @empty {
+        <li class="py-2.5 text-sm text-menu-ink-soft">Aucun département.</li>
+      }
+    </ul>
+
+    <form class="flex gap-2" (submit)="$event.preventDefault(); create()">
+      <input
+        [value]="newName()"
+        (input)="newName.set($any($event.target).value)"
+        maxlength="50"
+        placeholder="Nouveau département (ex : Pâtisserie)"
+        class="flex-1 min-w-0 p-3 rounded-xl border border-menu-cream-2 text-sm"
+      />
+      <button
+        type="submit"
+        [disabled]="isCreating() || !newName().trim()"
+        class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-4 py-2.5 rounded-full transition-colors disabled:opacity-60"
+      >
+        Ajouter
+      </button>
+    </form>
+  }
+</div>
+
+<app-delete-confirmation-modal
+  [isOpen]="!!pendingDelete()"
+  title="Supprimer le département"
+  [message]="deleteMessage()"
+  [isDeleting]="isDeleting()"
+  (confirm)="confirmDelete()"
+  (cancel)="cancelDelete()"
+/>

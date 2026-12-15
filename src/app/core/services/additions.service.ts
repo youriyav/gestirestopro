@@ -6,6 +6,8 @@ import { ApiResponse } from '@app/shared/types/api.types';
 
 export interface AdditionItem {
   id: string;
+  // Null : article hors menu, saisi à la main par le caissier.
+  menuItemId?: string | null;
   name: string;
   unitPrice: number;
   quantity: number;

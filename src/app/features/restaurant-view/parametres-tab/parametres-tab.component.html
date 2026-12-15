@@ -1,48 +1,116 @@
 <div class="p-6 lg:p-8 font-menu-body bg-menu-cream min-h-full">
   <div class="mb-6">
     <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Paramètres</h1>
-    <p class="text-sm text-menu-ink-soft">Informations du restaurant</p>
+    <p class="text-sm text-menu-ink-soft">Informations du restaurant, du propriétaire et des départements</p>
   </div>
 
-  <form [formGroup]="form" (ngSubmit)="submit()" class="bg-white rounded-2xl border border-menu-cream-2 p-6 max-w-md flex flex-col gap-4">
-    <div class="flex flex-col gap-1.5">
-      <label class="text-sm font-medium text-menu-ink">Logo</label>
-      <div class="flex items-center gap-4">
-        @if (logoPreviewUrl()) {
-          <img [src]="logoPreviewUrl()" alt="Logo du restaurant" class="w-16 h-16 rounded-full object-cover border border-menu-cream-2" />
-        } @else {
-          <div class="w-16 h-16 rounded-full bg-menu-cream-2 flex items-center justify-center text-menu-ink-soft text-xs" aria-hidden="true">
-            Logo
-          </div>
-        }
-        <label class="cursor-pointer text-sm font-medium text-menu-saffron hover:text-menu-saffron-deep">
-          Changer le logo
-          <input type="file" accept="image/*" class="hidden" (change)="onLogoSelected($event)" />
-        </label>
+  <div class="flex flex-col lg:flex-row lg:flex-wrap gap-6 items-start">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="bg-white rounded-2xl border border-menu-cream-2 p-6 w-full max-w-md flex flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-menu-ink">Logo</label>
+        <div class="flex items-center gap-4">
+          @if (logoPreviewUrl()) {
+            <img [src]="logoPreviewUrl()" alt="Logo du restaurant" class="w-16 h-16 rounded-full object-cover border border-menu-cream-2" />
+          } @else {
+            <div class="w-16 h-16 rounded-full bg-menu-cream-2 flex items-center justify-center text-menu-ink-soft text-xs" aria-hidden="true">
+              Logo
+            </div>
+          }
+          <label class="cursor-pointer text-sm font-medium text-menu-saffron hover:text-menu-saffron-deep">
+            Changer le logo
+            <input type="file" accept="image/*" class="hidden" (change)="onLogoSelected($event)" />
+          </label>
+        </div>
       </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-menu-ink">Nom du restaurant</label>
+        <input formControlName="name" class="p-3 rounded-xl border border-menu-cream-2" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-menu-ink">Ville</label>
+        <input formControlName="city" class="p-3 rounded-xl border border-menu-cream-2" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-menu-ink">Adresse</label>
+        <input formControlName="address" class="p-3 rounded-xl border border-menu-cream-2" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-menu-ink">Numéro</label>
+        <input formControlName="phone" type="tel" class="p-3 rounded-xl border border-menu-cream-2" />
+      </div>
+      <button
+        type="submit"
+        [disabled]="isSaving() || form.invalid"
+        class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
+      >
+        {{ isSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+      </button>
+    </form>
+
+    <div class="bg-white rounded-2xl border border-menu-cream-2 p-6 w-full max-w-md">
+      <h2 class="font-menu-heading text-lg font-bold text-menu-ink mb-4">Propriétaire</h2>
+
+      @if (isOwnerLoading()) {
+        <p class="text-sm text-menu-ink-soft">Chargement...</p>
+      } @else if (!owner()) {
+        <p class="text-sm text-menu-ink-soft">Aucun propriétaire associé à ce restaurant.</p>
+      } @else {
+        <form [formGroup]="ownerForm" (ngSubmit)="submitOwner()" class="flex flex-col gap-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-menu-ink">Prénom</label>
+              <input formControlName="first_name" class="p-3 rounded-xl border border-menu-cream-2 min-w-0" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-menu-ink">Nom</label>
+              <input formControlName="last_name" class="p-3 rounded-xl border border-menu-cream-2 min-w-0" />
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Email</label>
+            <input formControlName="email" type="email" class="p-3 rounded-xl border border-menu-cream-2" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Téléphone</label>
+            <input formControlName="phone" type="tel" class="p-3 rounded-xl border border-menu-cream-2" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Code secret (application mobile)</label>
+            <div class="relative">
+              <input
+                formControlName="accessCode"
+                [type]="showCode() ? 'text' : 'password'"
+                inputmode="numeric"
+                maxlength="4"
+                autocomplete="off"
+                class="p-3 pr-11 rounded-xl border border-menu-cream-2 w-full tracking-widest"
+              />
+              <button
+                type="button"
+                (click)="showCode.set(!showCode())"
+                [title]="showCode() ? 'Masquer le code' : 'Afficher le code'"
+                class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-menu-ink-soft hover:text-menu-ink"
+              >
+                <app-eye-icon />
+              </button>
+            </div>
+            @if (ownerForm.get('accessCode')?.touched && ownerForm.get('accessCode')?.invalid) {
+              <p class="text-xs text-menu-error">Le code doit contenir exactement 4 chiffres.</p>
+            } @else {
+              <p class="text-xs text-menu-ink-soft">4 chiffres, utilisés avec le téléphone pour se connecter à l'application mobile.</p>
+            }
+          </div>
+          <button
+            type="submit"
+            [disabled]="isOwnerSaving() || ownerForm.invalid"
+            class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
+          >
+            {{ isOwnerSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+          </button>
+        </form>
+      }
     </div>
-    <div class="flex flex-col gap-1.5">
-      <label class="text-sm font-medium text-menu-ink">Nom du restaurant</label>
-      <input formControlName="name" class="p-3 rounded-xl border border-menu-cream-2" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-      <label class="text-sm font-medium text-menu-ink">Ville</label>
-      <input formControlName="city" class="p-3 rounded-xl border border-menu-cream-2" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-      <label class="text-sm font-medium text-menu-ink">Adresse</label>
-      <input formControlName="address" class="p-3 rounded-xl border border-menu-cream-2" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-      <label class="text-sm font-medium text-menu-ink">Numéro</label>
-      <input formControlName="phone" type="tel" class="p-3 rounded-xl border border-menu-cream-2" />
-    </div>
-    <button
-      type="submit"
-      [disabled]="isSaving() || form.invalid"
-      class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
-    >
-      {{ isSaving() ? 'Enregistrement...' : 'Enregistrer' }}
-    </button>
-  </form>
+
+    <app-departments-card class="w-full max-w-md" />
+  </div>
 </div>

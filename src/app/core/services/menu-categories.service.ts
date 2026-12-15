@@ -10,13 +10,19 @@ export interface MenuCategory {
   slug: string;
   icon?: string;
   order: number;
+  /** Cuisine, Bar… hérité par ses plats (sauf exception). */
+  departmentId?: string | null;
 }
 
 export interface CreateMenuCategoryDto {
   name: string;
-  slug: string;
+  /** Omit it: the server derives a free slug from the name. */
+  slug?: string;
   icon?: string;
   order?: number;
+  /** Menus the category is created in; omit for every menu. */
+  menuIds?: string[];
+  departmentId?: string | null;
 }
 
 export interface UpdateMenuCategoryDto {
@@ -24,6 +30,7 @@ export interface UpdateMenuCategoryDto {
   slug?: string;
   icon?: string;
   order?: number;
+  departmentId?: string | null;
 }
 
 @Injectable({

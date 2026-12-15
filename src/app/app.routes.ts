@@ -74,9 +74,15 @@ export const routes: Routes = [
                 data: { roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.OWNER] },
             },
             {
+                path: 'depenses',
+                loadComponent: () =>import('@features/expenses/expenses-page/expenses-page.component').then(m => m.ExpensesPageComponent),
+                canActivate: [authGuard, roleGuard],
+                data: { roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.OWNER] },
+            },
+            {
                 path: 'restaurant-view',
                 canActivate: [authGuard, roleGuard, restaurantContextGuard],
-                data: { roles: [USER_ROLES.SUPER_ADMIN] },
+                data: { roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER] },
                 children: [
                     { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
                     {
@@ -96,6 +102,10 @@ export const routes: Routes = [
                         loadComponent: () =>import('@features/restaurant-view/personnels-tab/personnels-tab.component').then(m => m.PersonnelsTabComponent),
                     },
                     {
+                        path: 'stock',
+                        loadComponent: () =>import('@features/restaurant-view/stock/stock-page.component').then(m => m.StockPageComponent),
+                    },
+                    {
                         path: 'parametres',
                         loadComponent: () =>import('@features/restaurant-view/parametres-tab/parametres-tab.component').then(m => m.ParametresTabComponent),
                     },
@@ -106,6 +116,10 @@ export const routes: Routes = [
                     {
                         path: 'additions',
                         loadComponent: () =>import('@features/additions/additions-page/additions-page.component').then(m => m.AdditionsPageComponent),
+                    },
+                    {
+                        path: 'depenses',
+                        loadComponent: () =>import('@features/expenses/expenses-page/expenses-page.component').then(m => m.ExpensesPageComponent),
                     },
                 ],
             },

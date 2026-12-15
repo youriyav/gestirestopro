@@ -19,7 +19,9 @@ import { EmailIcon } from '@app/components/ui/icons/email/email';
 import { SettingsIcon } from '@app/components/ui/icons/settings/settings.icon';
 import { LogoutIcon } from '@app/components/ui/icons/logout/logout.icon';
 import { RevenueIcon } from '@app/components/ui/icons/revenue/revenue.icon';
+import { WalletIcon } from '@app/components/ui/icons/wallet/wallet.icon';
 import { OrdersIcon } from '@app/components/ui/icons/orders/orders.icon';
+import { InventoryIcon } from '@app/components/ui/icons/inventory/inventory.icon';
 import { AuthService, User } from '@app/core/services/auth.service';
 import { USER_ROLES } from '@app/shared/enums';
 
@@ -116,6 +118,7 @@ export class SidebarComponent implements OnInit {
         [USER_ROLES.MEMBER]: 'MEMBER',
         [USER_ROLES.SERVER]: 'SERVEUR',
         [USER_ROLES.CASHIER]: 'CAISSIER',
+        [USER_ROLES.STOCK_MANAGER]: 'GESTIONNAIRE DE STOCK',
       };
     return roleMap[user!.role!] 
 
@@ -199,6 +202,18 @@ export class SidebarComponent implements OnInit {
       label: 'Additions',
       route: '/additions',
       icon: OrdersIcon,
+      roles: [USER_ROLES.OWNER],
+    },
+    {
+      label: 'Dépenses',
+      route: '/depenses',
+      icon: WalletIcon,
+      roles: [USER_ROLES.OWNER],
+    },
+    {
+      label: 'Stock',
+      route: '/restaurant-view/stock',
+      icon: InventoryIcon,
       roles: [USER_ROLES.OWNER],
     },
   ];

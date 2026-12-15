@@ -14,6 +14,25 @@
       <div class="p-6 flex flex-col items-center gap-4">
         <p class="text-sm font-semibold text-menu-ink text-center">{{ restaurantName() }}</p>
 
+        @if (rooms().length > 0) {
+          <div class="w-full flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Salle</label>
+            <select
+              [value]="selectedRoomId() ?? ''"
+              (change)="onRoomChange($event)"
+              class="p-3 rounded-xl border border-menu-cream-2 bg-white"
+            >
+              <option value="">Tout le restaurant (menu par défaut)</option>
+              @for (room of rooms(); track room.id) {
+                <option [value]="room.id">{{ room.name }}</option>
+              }
+            </select>
+            <p class="text-xs text-menu-ink-soft">
+              Le QR code d'une salle affiche le menu et les prix de cette salle.
+            </p>
+          </div>
+        }
+
         @if (dataUrl()) {
           <img [src]="dataUrl()" alt="QR code du menu" class="w-56 h-56 rounded-xl border border-menu-cream-2" />
         } @else {
@@ -27,7 +46,7 @@
         @if (dataUrl()) {
           <a
             [href]="dataUrl()!"
-            [download]="'qr-menu-' + slug() + '.png'"
+            [download]="downloadName()"
             class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep transition-colors px-5 py-2.5 rounded-full text-sm"
           >
             Télécharger le QR code

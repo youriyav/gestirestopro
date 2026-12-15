@@ -1,8 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HeaderComponent } from '../header/header-component';
 import { SidebarComponent } from '../sidebar/sidebar-component';
 import { ImpersonationSidebarComponent } from '../impersonation-sidebar/impersonation-sidebar-component';
-import { Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
 import { RestaurantsService } from '@app/core/services/restaurants.service';
 import { CommonModule } from '@angular/common';
@@ -20,6 +22,22 @@ export class AdminComponentLayout {
   private readonly router = inject(Router);
 
   constructor(public authService: AuthService) {}
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  // A directly-logged-in OWNER/STOCK_MANAGER browsing /restaurant-view/* gets
+  // the contextual sidebar too, not just a super-admin impersonating a
+  // restaurant — the impersonation banner below stays gated on
+  // isImpersonating() alone, since a direct login isn't impersonating anyone.
+  readonly showRestaurantContextSidebar = computed(
+    () => this.authService.isImpersonating() || this.currentUrl().startsWith('/restaurant-view'),
+  );
 
   quitImpersonation(): void {
     const restaurant = this.authService.impersonatedRestaurant();

@@ -21,8 +21,10 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Build the Angular application for production
-RUN npm run build -- --configuration=production
+# Build the Angular application for production.
+# BUILD_CONFIGURATION=production,docker (docker-compose) : API appelée sur /api.
+ARG BUILD_CONFIGURATION=production
+RUN npm run build -- --configuration=${BUILD_CONFIGURATION}
 
 # -----------------------------------------------------------------------------
 # Stage 2: Production with Nginx

@@ -5,38 +5,62 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
 import { MenuCategory } from './menu-categories.service';
 
+/**
+ * A catalog dish. Its price/availability depend on the menu it's sold in
+ * (MenusService entries); `price` / `isAvailable` here are read-only — those
+ * of the default menu (another menu's price, unavailable, if the dish isn't
+ * in the default menu; 0 if it's in no menu).
+ */
 export interface MenuItem {
   id: string;
   name: string;
   categoryId: string;
   category?: MenuCategory;
-  price: number;
+  readonly price: number;
   unit?: string;
   description?: string;
   imageUrl?: string;
   imageObjectKey?: string;
-  isAvailable: boolean;
+  readonly isAvailable: boolean;
   order: number;
+  stockItemId?: string | null;
+  stockQuantityPerSale?: number;
+  /** Exception au département de la catégorie ; null = comme la catégorie. */
+  departmentId?: string | null;
+}
+
+/** One menu a new dish is sold in, at its price there. */
+export interface MenuPlacement {
+  menuId: string;
+  price: number;
+  isAvailable?: boolean;
 }
 
 export interface CreateMenuItemDto {
   name: string;
   categoryId: string;
-  price: number;
+  /** Menus the dish is created in (omit for a catalog-only dish). */
+  menus?: MenuPlacement[];
   unit?: string;
   description?: string;
-  isAvailable?: boolean;
   order?: number;
+  stockItemId?: string | null;
+  stockQuantityPerSale?: number;
+  /** Exception au département de la catégorie ; null = comme la catégorie. */
+  departmentId?: string | null;
 }
 
+/** Catalog fields only — prices/availability are edited through MenusService entries. */
 export interface UpdateMenuItemDto {
   name?: string;
   categoryId?: string;
-  price?: number;
   unit?: string;
   description?: string;
-  isAvailable?: boolean;
   order?: number;
+  stockItemId?: string | null;
+  stockQuantityPerSale?: number;
+  /** Exception au département de la catégorie ; null = comme la catégorie. */
+  departmentId?: string | null;
 }
 
 export interface FindPublicMenuItemsParams {

@@ -1,0 +1,11 @@
+# Dépendances et builds locaux : réinstallés / recompilés dans l'image (Linux)
+node_modules
+dist
+.angular
+coverage
+.env
+.env.*
+.git
+.gitignore
+.claude
+*.md

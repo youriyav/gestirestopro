@@ -6,9 +6,14 @@ import { ApiResponse } from '@app/shared/types/api.types';
 
 export interface SaleItem {
   id: string;
+  // Null : article hors menu, saisi à la main par le caissier.
+  menuItemId?: string | null;
   name: string;
   unitPrice: number;
   quantity: number;
+  // Département figé à la vente (Cuisine, Bar…) ; null = sans département.
+  departmentId?: string | null;
+  departmentName?: string | null;
 }
 
 export interface Sale {

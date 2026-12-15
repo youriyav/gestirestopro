@@ -7,4 +7,5 @@ export enum USER_ROLES {
   MEMBER = 'member',
   SERVER = 'server',
   CASHIER = 'cashier',
+  STOCK_MANAGER = 'stock_manager',
 }

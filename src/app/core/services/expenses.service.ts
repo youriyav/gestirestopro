@@ -1,0 +1,51 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ApiResponse } from '@app/shared/types/api.types';
+
+/** Sortie de caisse enregistrée par un caissier depuis le mobile (montant + motif). */
+export interface Expense {
+  id: string;
+  amount: number;
+  reason: string;
+  cashierId?: string | null;
+  cashier?: { id: string; first_name: string; last_name: string } | null;
+  spentAt: string;
+}
+
+export interface ExpensesQuery {
+  date?: string;
+  cashierId?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedExpenses {
+  data: Expense[];
+  // totalAmount : somme de toutes les dépenses filtrées, pas seulement de la page.
+  meta: { total: number; page: number; limit: number; totalPages: number; totalAmount: number };
+}
+
+@Injectable({
+  providedIn: 'root',
+})
+export class ExpensesService {
+  private readonly API_URL = `${environment.apiUrl}/expenses`;
+
+  constructor(private http: HttpClient) {}
+
+  findAll(query: ExpensesQuery = {}): Observable<ApiResponse<PaginatedExpenses>> {
+    const params: Record<string, string> = {};
+    if (query.date) params['date'] = query.date;
+    if (query.cashierId) params['cashierId'] = query.cashierId;
+    if (query.page) params['page'] = String(query.page);
+    if (query.limit) params['limit'] = String(query.limit);
+
+    return this.http.get<ApiResponse<PaginatedExpenses>>(this.API_URL, { params });
+  }
+
+  remove(id: string): Observable<ApiResponse<null>> {
+    return this.http.delete<ApiResponse<null>>(`${this.API_URL}/${id}`);
+  }
+}

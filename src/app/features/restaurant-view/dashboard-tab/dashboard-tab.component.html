@@ -9,7 +9,8 @@
 
   <!-- CA/Commandes/Panier moyen : réel, calculé depuis les ventes du jour (GET /sales). -->
   <!-- "Tables servies" : réel, calculé depuis les vraies tables (état ≠ Libre). -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <!-- Dépenses / Revenu net : sorties de caisse du jour (GET /expenses), CA − dépenses. -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
     <div class="bg-white rounded-2xl border border-menu-cream-2 p-5 flex items-center gap-4">
       <span class="w-10 h-10 rounded-xl bg-menu-success-bg text-menu-success flex items-center justify-center shrink-0">
         <app-revenue-icon class="w-5 h-5" />
@@ -46,7 +47,50 @@
         <p class="font-menu-mono text-xl font-bold text-menu-ink">{{ tablesServies() }}</p>
       </div>
     </div>
+    <div class="bg-white rounded-2xl border border-menu-cream-2 p-5 flex items-center gap-4">
+      <span class="w-10 h-10 rounded-xl bg-menu-error-bg text-menu-error flex items-center justify-center shrink-0">
+        <app-wallet-icon class="w-5 h-5" />
+      </span>
+      <div>
+        <p class="text-sm text-menu-ink-soft mb-1">Dépenses ({{ nombreDepenses() }})</p>
+        <p class="font-menu-mono text-xl font-bold text-menu-ink">{{ depenses() | number:'1.0-0':'fr' }}</p>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border border-menu-cream-2 p-5 flex items-center gap-4">
+      <span class="w-10 h-10 rounded-xl bg-menu-success-bg text-menu-success flex items-center justify-center shrink-0">
+        <app-trend-up-icon class="w-5 h-5" />
+      </span>
+      <div>
+        <p class="text-sm text-menu-ink-soft mb-1">Revenu net</p>
+        <p class="font-menu-mono text-xl font-bold" [class.text-menu-ink]="revenuNet() >= 0" [class.text-menu-error]="revenuNet() < 0">
+          {{ revenuNet() | number:'1.0-0':'fr' }}
+        </p>
+      </div>
+    </div>
   </div>
+
+  <!-- CA du jour par département (Cuisine, Bar…), figé sur chaque ligne de vente. -->
+  @if (caParDepartement().length) {
+    <div class="bg-white rounded-2xl border border-menu-cream-2 p-6 mb-6">
+      <h2 class="font-menu-heading font-bold text-menu-ink mb-4">Chiffre d'affaires par département</h2>
+      <ul class="flex flex-col gap-3">
+        @for (departement of caParDepartement(); track departement.name) {
+          <li>
+            <div class="flex items-center justify-between text-sm mb-1">
+              <span class="font-semibold text-menu-ink">{{ departement.name }}</span>
+              <span class="font-menu-mono text-menu-ink">
+                {{ departement.amount | number:'1.0-0':'fr' }} F
+                <span class="text-menu-ink-soft">· {{ departement.share }} %</span>
+              </span>
+            </div>
+            <div class="h-2 rounded-full bg-menu-cream-2 overflow-hidden">
+              <div class="h-full rounded-full bg-menu-saffron" [style.width.%]="departement.share"></div>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 
   <div class="bg-white rounded-2xl border border-menu-cream-2 p-6">
     <h2 class="font-menu-heading font-bold text-menu-ink mb-3">Tables actives</h2>
@@ -125,7 +169,13 @@
               </span>
             </div>
             <div class="flex items-center justify-between">
-              <p class="text-sm text-menu-ink-soft">{{ table.capacite }} couverts</p>
+              <p class="text-sm text-menu-ink-soft">
+                @if (table.isVirtual) {
+                  {{ table.parentTableId ? 'Client séparé' : 'Table virtuelle' }}
+                } @else {
+                  {{ table.capacite }} couverts
+                }
+              </p>
               @if (table.assignedStaff) {
                 <span class="flex items-center gap-1.5">
                   <span class="w-6 h-6 rounded-full bg-menu-cassis text-white text-[10px] font-semibold flex items-center justify-center">

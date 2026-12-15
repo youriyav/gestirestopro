@@ -1,0 +1,81 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ApiResponse } from '@app/shared/types/api.types';
+
+export type StockMovementType = 'vente' | 'reception' | 'perte' | 'ajustement';
+
+export interface StockItem {
+  id: string;
+  name: string;
+  unit: string;
+  quantityOnHand: number;
+  alertThreshold: number;
+  costPerUnit?: number | null;
+  belowThreshold?: boolean;
+}
+
+export interface StockMovement {
+  id: string;
+  stockItemId: string;
+  type: StockMovementType;
+  quantity: number;
+  reason?: string | null;
+  createdByUserId?: string | null;
+  createdByUser?: { id: string; first_name: string; last_name: string } | null;
+  createdAt: string;
+}
+
+export interface CreateStockItemDto {
+  name: string;
+  unit: string;
+  alertThreshold?: number;
+  costPerUnit?: number;
+}
+
+export interface UpdateStockItemDto {
+  name?: string;
+  unit?: string;
+  alertThreshold?: number;
+  costPerUnit?: number;
+}
+
+export interface CreateStockMovementDto {
+  type: Exclude<StockMovementType, 'vente'>;
+  quantity: number;
+  reason?: string;
+}
+
+@Injectable({
+  providedIn: 'root',
+})
+export class StockItemsService {
+  private readonly API_URL = `${environment.apiUrl}/stock/items`;
+
+  constructor(private http: HttpClient) {}
+
+  findAll(): Observable<ApiResponse<StockItem[]>> {
+    return this.http.get<ApiResponse<StockItem[]>>(this.API_URL);
+  }
+
+  findLowStock(): Observable<ApiResponse<StockItem[]>> {
+    return this.http.get<ApiResponse<StockItem[]>>(`${this.API_URL}/low-stock`);
+  }
+
+  findMovements(id: string): Observable<ApiResponse<StockMovement[]>> {
+    return this.http.get<ApiResponse<StockMovement[]>>(`${this.API_URL}/${id}/movements`);
+  }
+
+  create(dto: CreateStockItemDto): Observable<ApiResponse<StockItem>> {
+    return this.http.post<ApiResponse<StockItem>>(this.API_URL, dto);
+  }
+
+  update(id: string, dto: UpdateStockItemDto): Observable<ApiResponse<StockItem>> {
+    return this.http.patch<ApiResponse<StockItem>>(`${this.API_URL}/${id}`, dto);
+  }
+
+  recordMovement(id: string, dto: CreateStockMovementDto): Observable<ApiResponse<StockMovement>> {
+    return this.http.post<ApiResponse<StockMovement>>(`${this.API_URL}/${id}/movements`, dto);
+  }
+}

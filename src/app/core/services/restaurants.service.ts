@@ -21,6 +21,8 @@ export interface Restaurant {
   phone?: string;
   hours?: string;
   logoUrl?: string;
+  /** Présent dans GET /restaurants/:id et les réponses de création / modification. */
+  owner?: RestaurantOwner | null;
 }
 
 export interface UpdateRestaurantDto {
@@ -32,17 +34,43 @@ export interface UpdateRestaurantDto {
   address?: string;
   phone?: string;
   hours?: string;
+  owner?: Partial<CreateRestaurantOwnerDto>;
+}
+
+export interface RestaurantOwner {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  accessCode?: string | null;
+}
+
+export interface CreateRestaurantOwnerDto {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  password: string;
 }
 
 export interface CreateRestaurantDto {
   name: string;
-  slug: string;
+  slug?: string;
   city?: string;
   address?: string;
   phone?: string;
   hours?: string;
   plan?: RestaurantPlan;
   status?: RestaurantStatus;
+  owner: CreateRestaurantOwnerDto;
+}
+
+/** A room of a restaurant, as listed for printing one QR code per room. */
+export interface RestaurantRoom {
+  id: string;
+  name: string;
+  menuId?: string | null;
 }
 
 export interface RestaurantsQuery {
@@ -92,6 +120,11 @@ export class RestaurantsService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.API_URL}/${id}`);
+  }
+
+  /** Super Admin: a restaurant's rooms (one QR code per room). */
+  findEmplacements(id: string): Observable<ApiResponse<RestaurantRoom[]>> {
+    return this.http.get<ApiResponse<RestaurantRoom[]>>(`${this.API_URL}/${id}/emplacements`);
   }
 
   impersonate(id: string): Observable<ApiResponse<ImpersonateResponse>> {

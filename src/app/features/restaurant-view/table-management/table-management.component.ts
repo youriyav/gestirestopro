@@ -6,6 +6,7 @@ import { finalize } from 'rxjs/operators';
 import { EmplacementsService, Emplacement } from '@app/core/services/emplacements.service';
 import { TablesService, RestaurantTable } from '@app/core/services/tables.service';
 import { UsersService, User } from '@app/core/services/users.service';
+import { MenusService, Menu } from '@app/core/services/menus.service';
 import { ToastService } from '@app/shared/services/toast.service';
 import { TABLE_ETAT } from '@app/shared/enums';
 import { DeleteConfirmationModal } from '@component/ui/delete-confirmation-modal/delete-confirmation-modal';
@@ -58,6 +59,7 @@ export class TableManagementComponent implements OnInit {
   emplacements = signal<Emplacement[]>([]);
   tables = signal<RestaurantTable[]>([]);
   staff = signal<User[]>([]);
+  menus = signal<Menu[]>([]);
   loading = signal(true);
 
   selectedEmplacementId = signal<string | null>(null);
@@ -122,10 +124,13 @@ export class TableManagementComponent implements OnInit {
     private emplacementsService: EmplacementsService,
     private tablesService: TablesService,
     private usersService: UsersService,
+    private menusService: MenusService,
     private toastService: ToastService,
   ) {
     this.emplacementForm = this.fb.group({
       name: ['', [Validators.required]],
+      // '' = the restaurant's default menu (sent as null).
+      menuId: [''],
     });
 
     this.tableForm = this.fb.group({
@@ -147,6 +152,18 @@ export class TableManagementComponent implements OnInit {
     this.usersService.findAll().subscribe({
       next: (response) => this.staff.set(response.data ?? []),
     });
+    this.menusService.findAll().subscribe({
+      next: (response) => this.menus.set(response.data ?? []),
+    });
+  }
+
+  /** Name of the menu a room sells from (its own, or the default menu). */
+  menuName(emplacement: Emplacement): string {
+    const menus = this.menus();
+    const menu = emplacement.menuId
+      ? menus.find((m) => m.id === emplacement.menuId)
+      : menus.find((m) => m.isDefault);
+    return menu?.name ?? 'Menu par défaut';
   }
 
   private loadAll(): void {
@@ -159,7 +176,8 @@ export class TableManagementComponent implements OnInit {
       .subscribe({
         next: ({ emplacements, tables }) => {
           this.emplacements.set(emplacements.data ?? []);
-          this.tables.set(tables.data ?? []);
+          // Virtual tables are opened and closed from the till: not tables to manage.
+          this.tables.set((tables.data ?? []).filter((table) => !table.isVirtual));
         },
         error: () => {
           this.toastService.error('Impossible de charger les tables.');
@@ -219,12 +237,17 @@ export class TableManagementComponent implements OnInit {
   // ----- Emplacement dialog -----
 
   openCreateEmplacement(): void {
-    this.emplacementForm.reset({ name: '' });
+    this.emplacementForm.reset({ name: '', menuId: '' });
     this.emplacementDialog.set({ mode: 'create', id: null });
   }
 
   openEditEmplacement(emplacement: Emplacement): void {
-    this.emplacementForm.setValue({ name: emplacement.name });
+    // A room pointing explicitly at the default menu shows as "Menu par défaut".
+    const pointsAtDefault = this.menus().some((m) => m.isDefault && m.id === emplacement.menuId);
+    this.emplacementForm.setValue({
+      name: emplacement.name,
+      menuId: pointsAtDefault ? '' : (emplacement.menuId ?? ''),
+    });
     this.emplacementDialog.set({ mode: 'edit', id: emplacement.id });
   }
 
@@ -238,7 +261,7 @@ export class TableManagementComponent implements OnInit {
       return;
     }
 
-    const value = this.emplacementForm.value;
+    const value = { ...this.emplacementForm.value, menuId: this.emplacementForm.value.menuId || null };
     const dialog = this.emplacementDialog();
     this.savingEmplacement.set(true);
 

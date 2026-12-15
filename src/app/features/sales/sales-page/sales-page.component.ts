@@ -96,6 +96,9 @@ export class SalesPageComponent implements OnInit, OnDestroy {
   }
 
   itemsSummary(sale: Sale): string {
-    return sale.items.map((item) => `${item.quantity}x ${item.name}`).join(', ');
+    // « hors menu » : nom et prix saisis par le caissier, à contrôler.
+    return sale.items
+      .map((item) => `${item.quantity}x ${item.name}${item.menuItemId ? '' : ' (hors menu)'}`)
+      .join(', ');
   }
 }

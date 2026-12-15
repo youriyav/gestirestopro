@@ -3,6 +3,7 @@ import { Router, CanActivateFn } from '@angular/router';
 import { map, catchError, of } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { RestaurantsService } from '../services/restaurants.service';
+import { USER_ROLES } from '@app/shared/enums';
 
 // Impersonation itself is kept in memory only, so a reload of a
 // /restaurant-view/* route drops it. If the restaurant id survived in the
@@ -14,6 +15,17 @@ export const restaurantContextGuard: CanActivateFn = (route) => {
   const router = inject(Router);
 
   if (authService.isImpersonating()) {
+    return true;
+  }
+
+  // A directly-logged-in, restaurant-scoped user (OWNER, STOCK_MANAGER, ...)
+  // already carries their own restaurantId in their JWT — the backend's
+  // TenantContextService resolves tenant scoping straight from that token,
+  // with zero impersonation machinery involved. Only a SUPER_ADMIN (who has
+  // no restaurantId of their own) still needs the query-param+impersonate
+  // flow below.
+  const role = authService.currentUser()?.role;
+  if (role && role !== USER_ROLES.SUPER_ADMIN) {
     return true;
   }
 

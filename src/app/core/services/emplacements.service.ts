@@ -9,16 +9,20 @@ export interface Emplacement {
   name: string;
   order: number;
   restaurantId: string;
+  /** Menu this room sells from; null = the restaurant's default menu. */
+  menuId?: string | null;
 }
 
 export interface CreateEmplacementDto {
   name: string;
   order?: number;
+  menuId?: string | null;
 }
 
 export interface UpdateEmplacementDto {
   name?: string;
   order?: number;
+  menuId?: string | null;
 }
 
 @Injectable({
