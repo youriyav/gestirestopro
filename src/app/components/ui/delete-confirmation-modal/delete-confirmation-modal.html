@@ -40,10 +40,10 @@
         @if (isDeleting()) {
           <span class="flex items-center gap-2">
             <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-            Suppression...
+            {{ busyLabel() }}
           </span>
         } @else {
-          Supprimer
+          {{ confirmLabel() }}
         }
       </button>
     </div>

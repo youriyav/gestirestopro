@@ -1,0 +1,193 @@
+<div class="p-6 lg:p-8 font-menu-body bg-menu-cream min-h-full">
+  <div>
+    <div class="flex items-center justify-between mb-3 flex-wrap gap-3">
+      <div>
+        <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Dotations des caissiers</h1>
+        <p class="text-sm text-menu-ink-soft">
+          Les ventes d'un caissier se déduisent de sa dotation ; attribuer sort du stock central.
+        </p>
+      </div>
+      @if (cashiers().length > 0) {
+        <div class="flex items-center gap-2">
+          <select
+            class="p-2.5 rounded-xl border border-menu-cream-2 bg-white text-sm"
+            [value]="selectedCashierId()"
+            (change)="selectCashier($any($event.target).value)"
+            aria-label="Caissier"
+          >
+            @for (cashier of cashiers(); track cashier.id) {
+              <option [value]="cashier.id" [selected]="cashier.id === selectedCashierId()">
+                {{ cashier.firstName }} {{ cashier.lastName }}
+              </option>
+            }
+          </select>
+          <button type="button" (click)="openAllocation('allocate')" class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-4 py-2 rounded-full text-sm">
+            Attribuer
+          </button>
+          <button type="button" (click)="openAllocation('return')" class="font-semibold text-menu-ink bg-menu-cream-2 hover:bg-menu-cream px-4 py-2 rounded-full text-sm">
+            Retour
+          </button>
+          <button type="button" (click)="askReset('all')" [disabled]="balances().length === 0" class="font-semibold text-menu-error bg-menu-error-bg hover:opacity-80 px-4 py-2 rounded-full text-sm disabled:opacity-40">
+            Tout réinitialiser
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (cashiers().length === 0) {
+      <div class="bg-white rounded-2xl border border-menu-cream-2 px-6 py-8 text-center text-menu-ink-soft text-sm">
+        Aucun caissier dans l'équipe.
+      </div>
+    } @else {
+      @if (allocationMode()) {
+        <form [formGroup]="allocationForm" (ngSubmit)="submitAllocation()" class="bg-white rounded-2xl border border-menu-cream-2 p-4 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Produit</label>
+            <select formControlName="stockItemId" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+              <option value="" disabled>Choisir…</option>
+              @for (option of allocationOptions(); track option.id) {
+                <option [value]="option.id">{{ option.name }} ({{ option.unit }})</option>
+              }
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Quantité</label>
+            <input type="number" step="any" min="0" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Note (optionnel)</label>
+            <input formControlName="reason" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Service du soir" />
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" [disabled]="savingAllocation()" class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-3 rounded-full disabled:opacity-50">
+              {{ savingAllocation() ? 'Enregistrement...' : allocationMode() === 'allocate' ? 'Attribuer' : 'Enregistrer le retour' }}
+            </button>
+            <button type="button" (click)="closeAllocation()" class="px-4 py-3 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
+          </div>
+        </form>
+      }
+
+      <div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden mb-4">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
+              <th class="px-6 py-3 font-semibold">Produit (aujourd'hui)</th>
+              <th class="px-6 py-3 font-semibold text-right">Initiale</th>
+              <th class="px-6 py-3 font-semibold text-right">Restante</th>
+              <th class="px-6 py-3 font-semibold text-right">Vendue</th>
+              <th class="px-6 py-3 font-semibold text-right">Coût total vendu</th>
+              <th class="px-6 py-3 font-semibold text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loadingBalances()) {
+              <tr><td colspan="6" class="px-6 py-6 text-center text-menu-ink-soft">Chargement...</td></tr>
+            } @else if (balances().length === 0) {
+              <tr><td colspan="6" class="px-6 py-6 text-center text-menu-ink-soft">Rien d'attribué à ce caissier.</td></tr>
+            } @else {
+              @for (balance of balances(); track balance.stockItemId) {
+                @if (editingItemId() === balance.stockItemId) {
+                  <tr class="border-t border-menu-cream-2 bg-menu-cream">
+                    <td colspan="6" class="px-6 py-3">
+                      <form [formGroup]="editForm" (ngSubmit)="submitEdit()" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                        <div class="flex flex-col gap-1.5">
+                          <label class="text-sm font-medium text-menu-ink">Produit</label>
+                          <div class="p-3 rounded-xl border border-menu-cream-2 bg-white text-menu-ink font-semibold">
+                            {{ balance.name }} <span class="text-xs font-normal text-menu-ink-soft">({{ balance.unit }})</span>
+                          </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                          <label class="text-sm font-medium text-menu-ink">Nouvelle quantité restante</label>
+                          <input type="number" step="any" min="0" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" />
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                          <label class="text-sm font-medium text-menu-ink">Note (optionnel)</label>
+                          <input formControlName="reason" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Correction" />
+                        </div>
+                        <div class="flex gap-2">
+                          <button type="submit" [disabled]="savingEdit()" class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-3 rounded-full disabled:opacity-50">
+                            {{ savingEdit() ? 'Enregistrement...' : 'Enregistrer' }}
+                          </button>
+                          <button type="button" (click)="cancelEdit()" class="px-4 py-3 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                } @else {
+                <tr class="border-t border-menu-cream-2" [class.bg-menu-error-bg]="balance.quantity < 0">
+                  <td class="px-6 py-3 text-menu-ink font-semibold">
+                    {{ balance.name }} <span class="text-xs font-normal text-menu-ink-soft">({{ balance.unit }})</span>
+                    @if (balance.quantity < 0) {
+                      <span class="ml-2 text-xs font-normal text-menu-error">dépassement : vendu plus que la dotation</span>
+                    }
+                  </td>
+                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ balance.initialQuantity }}</td>
+                  <td class="px-6 py-3 text-right font-menu-mono font-bold tabular-nums" [class.text-menu-error]="balance.quantity < 0" [class.text-menu-ink]="balance.quantity >= 0">
+                    {{ balance.quantity }}
+                  </td>
+                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ balance.soldQuantity }}</td>
+                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">
+                    {{ balance.soldCost === null ? '—' : (balance.soldCost | number: '1.0-0') + ' FCFA' }}
+                  </td>
+                  <td class="px-6 py-3 text-right whitespace-nowrap">
+                    <button type="button" (click)="startEdit(balance)" class="text-xs font-semibold text-menu-saffron hover:underline">Modifier</button>
+                    <button type="button" (click)="askReset(balance)" class="ml-3 text-xs font-semibold text-menu-error hover:underline">Réinitialiser</button>
+                  </td>
+                </tr>
+                }
+              }
+            }
+          </tbody>
+          @if (balances().length > 0) {
+            <tfoot>
+              <tr class="border-t border-menu-cream-2">
+                <td colspan="4" class="px-6 py-3 text-right text-xs uppercase tracking-wide text-menu-ink-soft font-semibold">Total coût vendu</td>
+                <td class="px-6 py-3 text-right font-menu-mono font-bold tabular-nums text-menu-ink">{{ totalSoldCost() | number: '1.0-0' }} FCFA</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+      </div>
+
+      @if (cashierMovements().length > 0) {
+        <div class="bg-white rounded-2xl border border-menu-cream-2 px-6 py-4">
+          <h3 class="font-menu-heading font-bold text-sm text-menu-ink mb-3">Historique de la dotation</h3>
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
+                <th class="py-2 font-semibold">Date</th>
+                <th class="py-2 font-semibold">Type</th>
+                <th class="py-2 font-semibold">Produit</th>
+                <th class="py-2 font-semibold text-right">Quantité</th>
+                <th class="py-2 font-semibold">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movement of cashierMovements(); track movement.id) {
+                <tr class="border-t border-menu-cream-2">
+                  <td class="py-2 text-menu-ink-soft">{{ movement.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="py-2 text-menu-ink">{{ cashierMovementLabels[movement.type] }}</td>
+                  <td class="py-2 text-menu-ink">{{ movement.stockItem?.name ?? '—' }}</td>
+                  <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ movement.quantity }}</td>
+                  <td class="py-2 text-menu-ink-soft">{{ movement.reason || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<app-delete-confirmation-modal
+  [isOpen]="!!pendingReset()"
+  title="Réinitialiser la dotation"
+  [message]="resetMessage()"
+  confirmLabel="Réinitialiser"
+  busyLabel="Réinitialisation..."
+  [isDeleting]="isResetting()"
+  (confirm)="confirmReset()"
+  (cancel)="cancelReset()"
+/>

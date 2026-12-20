@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
 
-export type StockMovementType = 'vente' | 'reception' | 'perte' | 'ajustement';
+export type StockMovementType = 'vente' | 'reception' | 'perte' | 'ajustement' | 'attribution' | 'retour';
 
 export interface StockItem {
   id: string;
@@ -42,7 +42,7 @@ export interface UpdateStockItemDto {
 }
 
 export interface CreateStockMovementDto {
-  type: Exclude<StockMovementType, 'vente'>;
+  type: 'reception' | 'perte' | 'ajustement';
   quantity: number;
   reason?: string;
 }
@@ -73,6 +73,10 @@ export class StockItemsService {
 
   update(id: string, dto: UpdateStockItemDto): Observable<ApiResponse<StockItem>> {
     return this.http.patch<ApiResponse<StockItem>>(`${this.API_URL}/${id}`, dto);
+  }
+
+  delete(id: string): Observable<ApiResponse<null>> {
+    return this.http.delete<ApiResponse<null>>(`${this.API_URL}/${id}`);
   }
 
   recordMovement(id: string, dto: CreateStockMovementDto): Observable<ApiResponse<StockMovement>> {

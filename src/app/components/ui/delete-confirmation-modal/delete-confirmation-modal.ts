@@ -12,6 +12,8 @@ export class DeleteConfirmationModal {
   title = input<string>('Confirmation de suppression');
   message = input<string>('Voulez-vous continuer cette opération?');
   isDeleting = input<boolean>(false);
+  confirmLabel = input<string>('Supprimer');
+  busyLabel = input<string>('Suppression...');
 
   confirm = output<void>();
   cancel = output<void>();

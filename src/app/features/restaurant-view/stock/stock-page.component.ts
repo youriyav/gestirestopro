@@ -9,6 +9,7 @@ import {
   StockMovementType,
 } from '@app/core/services/stock-items.service';
 import { ToastService } from '@app/shared/services/toast.service';
+import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
 
 interface ItemDialogState {
   mode: 'create' | 'edit';
@@ -20,17 +21,21 @@ const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
   reception: 'Réception',
   perte: 'Perte',
   ajustement: 'Ajustement',
+  attribution: 'Attribution à un caissier',
+  retour: 'Retour de caissier',
 };
 
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.css',
 })
 export class StockPageComponent implements OnInit {
   items = signal<StockItem[]>([]);
+  pendingDelete = signal<StockItem | null>(null);
+  isDeleting = signal(false);
   loading = signal(true);
 
   itemDialog = signal<ItemDialogState | null>(null);
@@ -44,7 +49,6 @@ export class StockPageComponent implements OnInit {
   loadingMovements = signal(false);
 
   readonly movementTypeLabels = MOVEMENT_TYPE_LABELS;
-
   readonly lowStockCount = computed(() => this.items().filter((item) => item.belowThreshold).length);
 
   constructor(
@@ -99,6 +103,35 @@ export class StockPageComponent implements OnInit {
     this.movementForm.reset({ type: 'reception', quantity: null, reason: '' });
     this.itemDialog.set({ mode: 'edit', item });
     this.loadMovements(item.id);
+  }
+
+  askDelete(item: StockItem): void {
+    this.pendingDelete.set(item);
+  }
+
+  cancelDelete(): void {
+    if (!this.isDeleting()) this.pendingDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const item = this.pendingDelete();
+    if (!item || this.isDeleting()) return;
+    this.isDeleting.set(true);
+    this.stockItemsService
+      .delete(item.id)
+      .pipe(finalize(() => this.isDeleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.items.update((list) => list.filter((i) => i.id !== item.id));
+          this.pendingDelete.set(null);
+          if (this.itemDialog()?.item?.id === item.id) this.closeItemDialog();
+          this.toastService.success('Produit supprimé.');
+        },
+        error: (error) => {
+          this.pendingDelete.set(null);
+          this.toastService.error(this.extractErrorMessage(error, 'Impossible de supprimer le produit.'));
+        },
+      });
   }
 
   closeItemDialog(): void {

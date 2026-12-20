@@ -1,53 +1,47 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { catchError, switchMap, throwError } from 'rxjs';
+
+const isAuthEndpoint = (url: string) => url.includes('/auth/login') || url.includes('/auth/refresh');
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const token = authService.getAccessToken();
 
   // Add Authorization header if token exists and not login/refresh endpoints
-  if (token && !req.url.includes('/auth/login') && !req.url.includes('/auth/refresh')) {
-    req = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
+  if (token && !isAuthEndpoint(req.url)) {
+    req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
   }
 
   return next(req).pipe(
     catchError(error => {
-      // Handle 401 Unauthorized errors by attempting token refresh
-      if (error.status === 401 && !req.url.includes('/auth/refresh') && !req.url.includes('/auth/login')) {
-        // Attempt to refresh the token using AuthService
-        return authService.refreshToken().pipe(
-          switchMap(() => {
-            // Get the new token after refresh
-            const newToken = authService.getAccessToken();
-            if (newToken) {
-              // Clone the original request with the new token
-              const clonedReq = req.clone({
-                setHeaders: {
-                  Authorization: `Bearer ${newToken}`
-                }
-              });
-              // Retry the original request with new token
-              return next(clonedReq);
-            }
-            // If no new token, logout and throw error
-            authService.logout();
-            return throwError(() => new Error('Token refresh failed'));
-          }),
-          catchError(refreshError => {
-            // If refresh fails, logout user and redirect to login
-            authService.logout();
-            return throwError(() => refreshError);
-          })
-        );
+      // Jeton d'accès expiré : on renouvelle la session puis on rejoue la requête une fois.
+      // Pas pendant une impersonation : ce jeton-là n'est pas renouvelable et un 401
+      // ne doit pas déconnecter l'admin.
+      if (
+        !(error instanceof HttpErrorResponse) ||
+        error.status !== 401 ||
+        isAuthEndpoint(req.url) ||
+        authService.isImpersonating()
+      ) {
+        return throwError(() => error);
       }
-      // For other errors, just pass them through
-      return throwError(() => error);
+
+      return authService.refreshToken().pipe(
+        catchError(refreshError => {
+          // Retour au login seulement si le refresh token est refusé ou absent ;
+          // une coupure réseau ou une erreur serveur ne termine pas la session.
+          if (refreshError instanceof HttpErrorResponse && (refreshError.status === 400 || refreshError.status === 401)) {
+            authService.logout();
+          }
+          return throwError(() => refreshError);
+        }),
+        switchMap(() => {
+          const newToken = authService.getAccessToken();
+          return next(req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } }));
+        })
+      );
     })
   );
 };

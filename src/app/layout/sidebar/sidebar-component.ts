@@ -216,6 +216,12 @@ export class SidebarComponent implements OnInit {
       icon: InventoryIcon,
       roles: [USER_ROLES.OWNER],
     },
+    {
+      label: 'Dotations',
+      route: '/restaurant-view/dotations',
+      icon: InventoryIcon,
+      roles: [USER_ROLES.OWNER, USER_ROLES.SUPER_ADMIN],
+    },
   ];
 
   expandedMenus: { [key: string]: boolean } = {};

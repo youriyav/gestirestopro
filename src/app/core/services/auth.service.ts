@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, tap, finalize, catchError, throwError } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, tap, finalize, catchError, throwError, shareReplay } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
@@ -63,6 +63,9 @@ export class AuthService {
   private _impersonationToken = signal<string | null>(null);
   private _impersonatedRestaurant = signal<ImpersonatedRestaurant | null>(null);
 
+  // Refresh en cours, partagé entre les requêtes en 401 simultanées.
+  private refreshInFlight: Observable<ApiResponse<LoginResponse>> | null = null;
+
   constructor(
     private http: HttpClient,
     private router: Router
@@ -114,21 +117,27 @@ export class AuthService {
     );
   }
 
+  /**
+   * Renouvelle les jetons avec le refresh token. Un seul appel à la fois :
+   * les requêtes qui tombent en 401 en même temps attendent le même refresh.
+   * Sans refresh token, échoue avec un statut 401 (session terminée).
+   */
   refreshToken(): Observable<ApiResponse<LoginResponse>> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
-      throw new Error('No refresh token available');
+      return throwError(() => new HttpErrorResponse({ status: 401, statusText: 'No refresh token' }));
     }
 
-    this._isLoading.set(true);
-    return this.http.post<ApiResponse<LoginResponse>>(`${this.API_URL}/refresh`, {
-      refresh_token: refreshToken
-    }).pipe(
-      tap(response => {
-        this.setSession(response.data!);
-      }),
-      finalize(() => this._isLoading.set(false))
-    );
+    this.refreshInFlight = this.http
+      .post<ApiResponse<LoginResponse>>(`${this.API_URL}/refresh`, { refresh_token: refreshToken })
+      .pipe(
+        tap(response => this.setSession(response.data!)),
+        finalize(() => (this.refreshInFlight = null)),
+        shareReplay(1)
+      );
+    return this.refreshInFlight;
   }
 
   getProfile(): Observable<ApiResponse<User>> {
@@ -178,8 +187,6 @@ export class AuthService {
   }
 
   private setSession(authResult: LoginResponse): void {
-    console.log(authResult)
-        console.log("log save user")
     localStorage.setItem(this.ACCESS_TOKEN_KEY, authResult.access_token);
     localStorage.setItem(this.REFRESH_TOKEN_KEY, authResult.refresh_token);
     this.saveUserToStorage(authResult.user);

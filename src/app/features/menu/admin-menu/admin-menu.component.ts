@@ -2,7 +2,10 @@ import {
   Component,
   ElementRef,
   HostListener,
+  Injector,
   OnInit,
+  afterNextRender,
+  inject,
   computed,
   signal,
   viewChild,
@@ -23,7 +26,7 @@ import {
 } from '@app/core/services/menu-items.service';
 import { StockItemsService, StockItem } from '@app/core/services/stock-items.service';
 import { DepartmentsService, Department } from '@app/core/services/departments.service';
-import { MenusService, Menu, MenuEntry, ResolvedMenu } from '@app/core/services/menus.service';
+import { MenusService, Menu, MenuEntry, MenuEntryInput, ResolvedMenu } from '@app/core/services/menus.service';
 import { ToastService } from '@app/shared/services/toast.service';
 import { DeleteConfirmationModal } from '@component/ui/delete-confirmation-modal/delete-confirmation-modal';
 import { CategoryIcon } from '@app/components/ui/icons/category/category.icon';
@@ -180,7 +183,9 @@ export class AdminMenuComponent implements OnInit {
   /** The selected menu's own categories, in catalog order. */
   readonly menuCategories = computed(() => {
     const ids = this.menuCategoryIds();
-    return this.categories().filter((category) => ids.has(category.id));
+    return this.categories()
+      .filter((category) => ids.has(category.id))
+      .sort((a, b) => a.order - b.order);
   });
 
   /** Categories of other menus that can be added to the selected one. */
@@ -224,7 +229,7 @@ export class AdminMenuComponent implements OnInit {
 
     if (filter === 'on') list = list.filter((row) => row.menuAvailable);
     if (filter === 'off') list = list.filter((row) => !row.menuAvailable);
-    return list;
+    return this.sortDishes(list);
   });
 
   /** Catalog dishes not in the selected menu, for the "Ajouter un plat existant" dialog. */
@@ -251,6 +256,8 @@ export class AdminMenuComponent implements OnInit {
       avgPrice: formatFcfa(avgPrice),
     };
   });
+
+  private readonly injector = inject(Injector);
 
   constructor(
     private fb: FormBuilder,
@@ -294,6 +301,8 @@ export class AdminMenuComponent implements OnInit {
       scope: ['menu'],
       scopeMenuId: [''],
       stockItemId: [null],
+      // Create (or reuse) a stock product named after the dish, and link it.
+      trackStock: [false],
       stockQuantityPerSale: [1, [Validators.min(0.001)]],
       // Exception to the category's department; null = same as the category.
       departmentId: [null as string | null],
@@ -658,29 +667,155 @@ export class AdminMenuComponent implements OnInit {
     });
   }
 
+  /**
+   * Déplace une catégorie tout de suite (mise à jour locale + animation), puis
+   * enregistre en arrière-plan ; en cas d'échec, l'ordre précédent est remis.
+   */
   moveCategory(category: MenuCategory, direction: -1 | 1): void {
-    const ordered = [...this.menuCategories()].sort((a, b) => a.order - b.order);
+    const ordered = this.menuCategories();
     const index = ordered.findIndex((c) => c.id === category.id);
     const targetIndex = index + direction;
     if (index === -1 || targetIndex < 0 || targetIndex >= ordered.length) return;
 
-    const target = ordered[targetIndex];
-    forkJoin([
-      this.menuCategoriesService.update(category.id, { order: target.order }),
-      this.menuCategoriesService.update(target.id, { order: category.order }),
-    ]).subscribe({
-      next: () => this.loadAll(),
-      error: () => this.toastService.error('Impossible de réordonner les catégories.'),
+    const reordered = [...ordered];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+
+    // Mêmes valeurs d'ordre, redistribuées dans le nouvel ordre ; strictement croissantes
+    // même si des doublons existaient (sinon l'échange ne changerait rien).
+    const slots = ordered.map((c) => c.order).sort((a, b) => a - b);
+    for (let i = 1; i < slots.length; i++) {
+      if (slots[i] <= slots[i - 1]) slots[i] = slots[i - 1] + 1;
+    }
+    const newOrders = new Map(reordered.map((c, i) => [c.id, slots[i]]));
+    const previousOrders = new Map(ordered.map((c) => [c.id, c.order]));
+    const changed = reordered.filter((c) => newOrders.get(c.id) !== previousOrders.get(c.id));
+
+    this.applyCategoryOrders(newOrders, category.id);
+
+    forkJoin(
+      changed.map((c) => this.menuCategoriesService.update(c.id, { order: newOrders.get(c.id)! })),
+    ).subscribe({
+      error: () => {
+        this.applyCategoryOrders(previousOrders, category.id);
+        this.toastService.error('Impossible de réordonner les catégories.');
+      },
     });
   }
 
+  /** Applique de nouvelles valeurs d'ordre et fait glisser les lignes vers leur place (FLIP). */
+  private applyCategoryOrders(orders: Map<string, number>, movedId: string): void {
+    this.animateReorder('li[data-category-id]', 'categoryId', movedId, () =>
+      this.categories.update((list) =>
+        list.map((c) => (orders.has(c.id) ? { ...c, order: orders.get(c.id)! } : c)),
+      ),
+    );
+  }
+
+  /** Mesure les lignes, applique le changement d'état, puis les fait glisser de l'ancienne à la nouvelle place. */
+  private animateReorder(rowSelector: string, datasetKey: string, movedId: string, mutate: () => void): void {
+    const before = new Map<string, number>();
+    document.querySelectorAll<HTMLElement>(rowSelector).forEach((el) => {
+      before.set(el.dataset[datasetKey]!, el.getBoundingClientRect().top);
+    });
+
+    mutate();
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    afterNextRender(
+      () => {
+        document.querySelectorAll<HTMLElement>(rowSelector).forEach((el) => {
+          const id = el.dataset[datasetKey]!;
+          const oldTop = before.get(id);
+          if (oldTop === undefined) return;
+          const delta = oldTop - el.getBoundingClientRect().top;
+          if (delta !== 0) {
+            el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], {
+              duration: 250,
+              easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+            });
+          }
+          if (id === movedId) {
+            el.animate([{ backgroundColor: 'rgba(245, 158, 11, 0.18)' }, { backgroundColor: 'transparent' }], {
+              duration: 700,
+              easing: 'ease-out',
+            });
+          }
+        });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Les articles de la catégorie de `row` dans le menu courant, dans l'ordre affiché. */
+  private dishesOfCategory(categoryId: string): DishRow[] {
+    return this.sortDishes(this.rows().filter((r) => r.inMenu && r.categoryId === categoryId));
+  }
+
+  private sortDishes(list: DishRow[]): DishRow[] {
+    const entries = this.entries();
+    return [...list].sort(
+      (a, b) =>
+        (entries.get(a.id)?.order ?? 0) - (entries.get(b.id)?.order ?? 0) ||
+        a.order - b.order ||
+        a.name.localeCompare(b.name),
+    );
+  }
+
+  /** Les flèches ne sont proposées que si la liste affichée est la catégorie entière. */
+  readonly canReorderDishes = computed(() => !this.query().trim() && this.availabilityFilter() === 'all');
+
+  /** Déplace un article dans sa catégorie : affichage immédiat, enregistrement en arrière-plan. */
+  moveDish(row: DishRow, direction: -1 | 1): void {
+    const menuId = this.selectedMenuId();
+    if (!menuId || !row.inMenu) return;
+
+    const ordered = this.dishesOfCategory(row.categoryId);
+    const index = ordered.findIndex((r) => r.id === row.id);
+    const targetIndex = index + direction;
+    if (index === -1 || targetIndex < 0 || targetIndex >= ordered.length) return;
+
+    const reordered = [...ordered];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+
+    // Renumérote toute la catégorie (0, 1, 2…) : règle aussi les anciens doublons.
+    const previous = this.entries();
+    const next = new Map(previous);
+    const changed: MenuEntryInput[] = [];
+    reordered.forEach((r, i) => {
+      const entry = previous.get(r.id);
+      if (!entry || entry.order === i) return;
+      next.set(r.id, { ...entry, order: i });
+      changed.push({ menuItemId: r.id, price: entry.price, isAvailable: entry.isAvailable, order: i });
+    });
+    if (changed.length === 0) return;
+
+    this.animateReorder('[data-dish-id]', 'dishId', row.id, () => this.entries.set(next));
+
+    this.menusService.upsertEntries(menuId, changed).subscribe({
+      error: () => {
+        if (this.selectedMenuId() === menuId) {
+          this.animateReorder('[data-dish-id]', 'dishId', row.id, () => this.entries.set(previous));
+        }
+        this.toastService.error('Impossible de réordonner les articles.');
+      },
+    });
+  }
+
+  isFirstDish(row: DishRow): boolean {
+    return this.dishesOfCategory(row.categoryId)[0]?.id === row.id;
+  }
+
+  isLastDish(row: DishRow): boolean {
+    const ordered = this.dishesOfCategory(row.categoryId);
+    return ordered[ordered.length - 1]?.id === row.id;
+  }
+
   isFirstCategory(category: MenuCategory): boolean {
-    const ordered = [...this.menuCategories()].sort((a, b) => a.order - b.order);
-    return ordered[0]?.id === category.id;
+    return this.menuCategories()[0]?.id === category.id;
   }
 
   isLastCategory(category: MenuCategory): boolean {
-    const ordered = [...this.menuCategories()].sort((a, b) => a.order - b.order);
+    const ordered = this.menuCategories();
     return ordered[ordered.length - 1]?.id === category.id;
   }
 
@@ -717,6 +852,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId: this.selectedMenuId() ?? '',
       stockItemId: null,
       stockQuantityPerSale: 1,
+      trackStock: false,
       departmentId: null,
     });
     this.dishDialog.set({ mode: 'create', id: null });
@@ -738,6 +874,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId: this.selectedMenuId() ?? '',
       stockItemId: item.stockItemId ?? null,
       stockQuantityPerSale: item.stockQuantityPerSale ?? 1,
+      trackStock: false,
       departmentId: item.departmentId ?? null,
     });
     this.dishDialog.set({ mode: 'edit', id: item.id });
@@ -759,6 +896,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId: this.selectedMenuId() ?? '',
       stockItemId: item.stockItemId ?? null,
       stockQuantityPerSale: item.stockQuantityPerSale ?? 1,
+      trackStock: false,
       departmentId: item.departmentId ?? null,
     });
     this.dishDialog.set({ mode: 'create', id: null });
@@ -807,6 +945,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId,
       stockItemId: null,
       stockQuantityPerSale: 1,
+      trackStock: false,
       departmentId: null,
     });
 
@@ -836,6 +975,7 @@ export class AdminMenuComponent implements OnInit {
     const dialog = this.dishDialog();
     const editingId = dialog?.mode === 'edit' ? dialog.id : null;
     const { price, isAvailable, inMenu, scope, scopeMenuId, ...catalog } = this.itemForm.value;
+    const createsStock = !!catalog.trackStock && !catalog.stockItemId;
     const targetMenuIds: string[] =
       (scope as MenuScope) === 'all' ? this.menus().map((menu) => menu.id) : scopeMenuId ? [scopeMenuId] : [];
     if (!editingId && targetMenuIds.length === 0) {
@@ -871,7 +1011,13 @@ export class AdminMenuComponent implements OnInit {
             });
         } else {
           this.savingItem.set(false);
-          this.toastService.success(editingId ? 'Article mis à jour.' : 'Article créé.');
+          this.toastService.success(
+            createsStock
+              ? 'Article enregistré. Produit de stock créé : saisissez le stock initial dans la page Stock.'
+              : editingId
+                ? 'Article mis à jour.'
+                : 'Article créé.',
+          );
           this.afterDishSaved(!editingId);
           this.loadAll();
         }
