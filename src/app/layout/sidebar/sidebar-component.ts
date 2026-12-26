@@ -217,6 +217,18 @@ export class SidebarComponent implements OnInit {
       roles: [USER_ROLES.OWNER],
     },
     {
+      label: 'Recettes',
+      route: '/restaurant-view/recettes',
+      icon: InventoryIcon,
+      roles: [USER_ROLES.OWNER],
+    },
+    {
+      label: 'Inventaire',
+      route: '/restaurant-view/inventaire',
+      icon: InventoryIcon,
+      roles: [USER_ROLES.OWNER],
+    },
+    {
       label: 'Dotations',
       route: '/restaurant-view/dotations',
       icon: InventoryIcon,

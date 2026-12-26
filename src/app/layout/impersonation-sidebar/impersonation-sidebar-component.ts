@@ -48,6 +48,18 @@ export class ImpersonationSidebarComponent {
       roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
     },
     {
+      label: 'Recettes',
+      route: '/restaurant-view/recettes',
+      icon: PlatIcon,
+      roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
+    },
+    {
+      label: 'Inventaire',
+      route: '/restaurant-view/inventaire',
+      icon: InventoryIcon,
+      roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
+    },
+    {
       label: 'Dotations',
       route: '/restaurant-view/dotations',
       icon: InventoryIcon,

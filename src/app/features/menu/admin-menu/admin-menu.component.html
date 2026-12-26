@@ -475,6 +475,7 @@
                 <option [value]="stockItem.id">{{ stockItem.name }} ({{ stockItem.unit }})</option>
               }
             </select>
+            <span class="text-xs text-menu-ink-soft">Pour les produits finis (boissons…). Un plat cuisiné se gère dans la page Recettes.</span>
           </div>
           @if (!itemForm.value.stockItemId) {
             <label class="flex items-center gap-2 text-sm text-menu-ink sm:col-span-2">

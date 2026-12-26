@@ -1,0 +1,164 @@
+<div class="p-6 lg:p-8 font-menu-body bg-menu-cream min-h-full">
+  <div class="mb-6">
+    <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Inventaire</h1>
+    <p class="text-sm text-menu-ink-soft">Comparez le stock compté au stock théorique.</p>
+  </div>
+
+  <div class="mb-6 px-4 py-3 rounded-xl bg-menu-trial-bg text-menu-trial text-sm">
+    Comptez le magasin seulement : ni les dotations des caissiers, ni les ingrédients des plats déjà commandés.
+    Les produits laissés vides ne sont pas modifiés.
+  </div>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    @for (tab of kindTabs; track tab.value) {
+      <button
+        type="button"
+        (click)="kind.set(tab.value)"
+        [attr.aria-pressed]="kind() === tab.value"
+        class="text-sm font-semibold px-4 py-2 rounded-full transition-colors"
+        [class]="kind() === tab.value ? 'bg-menu-saffron text-white' : 'bg-white text-menu-ink-soft border border-menu-cream-2'"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
+            <th class="px-6 py-3 font-semibold">Produit</th>
+            <th class="px-6 py-3 font-semibold text-right">Théorique</th>
+            <th class="px-6 py-3 font-semibold text-right">Compté</th>
+            <th class="px-6 py-3 font-semibold text-right">Écart</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td colspan="4" class="px-6 py-8 text-center text-menu-ink-soft">Chargement...</td></tr>
+          } @else if (visibleItems().length === 0) {
+            <tr><td colspan="4" class="px-6 py-8 text-center text-menu-ink-soft">Aucun produit dans cette catégorie pour le moment.</td></tr>
+          } @else {
+            @for (item of visibleItems(); track item.id) {
+              <tr class="border-t border-menu-cream-2">
+                <td class="px-6 py-3 text-menu-ink font-semibold">{{ item.name }} <span class="font-normal text-menu-ink-soft">({{ item.unit }})</span></td>
+                <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ item.quantityOnHand | number: '1.0-3' }}</td>
+                <td class="px-6 py-3 text-right">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    [value]="counts()[item.id] ?? ''"
+                    (input)="setCount(item.id, $any($event.target).value)"
+                    class="w-28 p-2 rounded-lg border border-menu-cream-2 text-right font-menu-mono"
+                    [attr.aria-label]="'Quantité comptée : ' + item.name"
+                  />
+                </td>
+                <td
+                  class="px-6 py-3 text-right font-menu-mono font-bold tabular-nums"
+                  [class.text-menu-error]="(differenceOf(item) ?? 0) < 0"
+                  [class.text-menu-trial]="(differenceOf(item) ?? 0) > 0"
+                  [class.text-menu-ink-soft]="!differenceOf(item)"
+                >
+                  @if (differenceOf(item) === null) {
+                    —
+                  } @else {
+                    {{ (differenceOf(item)! > 0 ? '+' : '') + (differenceOf(item)! | number: '1.0-3') }}
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 px-6 py-4 border-t border-menu-cream-2">
+      <input
+        [value]="note()"
+        (input)="note.set($any($event.target).value)"
+        maxlength="200"
+        class="flex-1 min-w-48 p-3 rounded-xl border border-menu-cream-2 text-sm"
+        placeholder="Note (optionnel)"
+        aria-label="Note"
+      />
+      <button
+        type="button"
+        (click)="confirming.set(true)"
+        [disabled]="countedLines().length === 0"
+        class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-50"
+      >
+        Valider l'inventaire ({{ countedLines().length }})
+      </button>
+    </div>
+  </div>
+
+  @if (history().length > 0) {
+    <h2 class="font-menu-heading text-lg font-bold text-menu-ink mt-8 mb-3">Inventaires précédents</h2>
+    <div class="flex flex-col gap-2">
+      @for (count of history(); track count.id) {
+        <div class="bg-white rounded-2xl border border-menu-cream-2">
+          <button type="button" (click)="toggleCount(count.id)" class="w-full flex flex-wrap items-center gap-3 px-6 py-4 text-left text-sm" [attr.aria-expanded]="openedCountId() === count.id">
+            <span class="font-semibold text-menu-ink">{{ count.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span class="text-menu-ink-soft">
+              {{ count.lines.length }} produit(s) compté(s), {{ gapCount(count) }} écart(s)
+              @if (count.createdByUser) { — {{ count.createdByUser.first_name }} {{ count.createdByUser.last_name }} }
+              @if (count.note) { — {{ count.note }} }
+            </span>
+          </button>
+          @if (openedCountId() === count.id) {
+            <div class="overflow-x-auto px-6 pb-4">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
+                    <th class="py-2 font-semibold">Produit</th>
+                    <th class="py-2 font-semibold text-right">Théorique</th>
+                    <th class="py-2 font-semibold text-right">Compté</th>
+                    <th class="py-2 font-semibold text-right">Écart</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of count.lines; track line.stockItemId) {
+                    <tr class="border-t border-menu-cream-2">
+                      <td class="py-2 text-menu-ink">{{ line.stockItem?.name }} ({{ line.stockItem?.unit }})</td>
+                      <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink-soft">{{ line.theoreticalQuantity | number: '1.0-3' }}</td>
+                      <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ line.countedQuantity | number: '1.0-3' }}</td>
+                      <td class="py-2 text-right font-menu-mono tabular-nums" [class.text-menu-error]="line.difference < 0">{{ line.difference | number: '1.0-3' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (confirming()) {
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 font-menu-body" role="dialog" aria-modal="true">
+      <h3 class="font-menu-heading font-bold text-lg text-menu-ink mb-2">Valider l'inventaire</h3>
+      @if (differences().length === 0) {
+        <p class="text-sm text-menu-ink-soft">Aucun écart : le stock ne change pas, l'inventaire est conservé dans l'historique.</p>
+      } @else {
+        <p class="text-sm text-menu-ink-soft mb-3">Le stock sera remplacé par la quantité comptée :</p>
+        <ul class="text-sm text-menu-ink flex flex-col gap-1">
+          @for (line of differences(); track line.item.id) {
+            <li>
+              {{ line.item.name }} : {{ line.item.quantityOnHand | number: '1.0-3' }} → {{ line.counted | number: '1.0-3' }} {{ line.item.unit }}
+            </li>
+          }
+        </ul>
+      }
+      <div class="flex justify-end gap-3 mt-6">
+        <button type="button" (click)="confirming.set(false)" [disabled]="saving()" class="px-4 py-2 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
+        <button type="button" (click)="submit()" [disabled]="saving()" class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full disabled:opacity-50">
+          {{ saving() ? 'Enregistrement...' : 'Confirmer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

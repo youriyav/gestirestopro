@@ -19,6 +19,20 @@
     </div>
   }
 
+  <div class="flex flex-wrap gap-2 mb-4">
+    @for (tab of kindTabs; track tab.value) {
+      <button
+        type="button"
+        (click)="kind.set(tab.value)"
+        [attr.aria-pressed]="kind() === tab.value"
+        class="text-sm font-semibold px-4 py-2 rounded-full transition-colors"
+        [class]="kind() === tab.value ? 'bg-menu-saffron text-white' : 'bg-white text-menu-ink-soft border border-menu-cream-2'"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
   <div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-sm">
@@ -34,10 +48,10 @@
         <tbody>
           @if (loading()) {
             <tr><td colspan="5" class="px-6 py-8 text-center text-menu-ink-soft">Chargement...</td></tr>
-          } @else if (items().length === 0) {
-            <tr><td colspan="5" class="px-6 py-8 text-center text-menu-ink-soft">Aucun produit de stock pour le moment.</td></tr>
+          } @else if (visibleItems().length === 0) {
+            <tr><td colspan="5" class="px-6 py-8 text-center text-menu-ink-soft">Aucun produit dans cette catégorie pour le moment.</td></tr>
           } @else {
-            @for (item of items(); track item.id) {
+            @for (item of visibleItems(); track item.id) {
               <tr
                 class="border-t border-menu-cream-2 cursor-pointer hover:bg-menu-cream"
                 [class.bg-menu-trial-bg]="item.belowThreshold && item.quantityOnHand >= 0"
@@ -94,6 +108,13 @@
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Nom du produit</label>
             <input formControlName="name" class="p-3 rounded-xl border border-menu-cream-2" placeholder="Poulet (cru)" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Type</label>
+            <select formControlName="kind" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+              <option value="ingredient">Ingrédient (cuisine)</option>
+              <option value="finished">Produit fini (bar)</option>
+            </select>
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Unité</label>
@@ -182,7 +203,7 @@
                 @for (movement of movements(); track movement.id) {
                   <tr class="border-t border-menu-cream-2">
                     <td class="py-2 text-menu-ink-soft">{{ movement.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td class="py-2 text-menu-ink">{{ movementTypeLabels[movement.type] }}</td>
+                    <td class="py-2 text-menu-ink">{{ movementLabel(movement) }}</td>
                     <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ movement.quantity }}</td>
                     <td class="py-2 text-menu-ink-soft">{{ movement.reason || '—' }}</td>
                     <td class="py-2 text-menu-ink-soft">{{ movementAuthorLabel(movement) }}</td>

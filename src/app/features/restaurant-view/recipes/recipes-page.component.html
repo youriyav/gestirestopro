@@ -1,0 +1,207 @@
+<div class="p-6 lg:p-8 font-menu-body bg-menu-cream min-h-full">
+  <div class="mb-6">
+    <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Recettes</h1>
+    <p class="text-sm text-menu-ink-soft">
+      Fiche technique de chaque plat : les ingrédients sortent du stock dès que le plat est commandé.
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <input
+      type="search"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+      class="p-3 rounded-xl border border-menu-cream-2 bg-white text-sm w-full sm:w-64"
+      placeholder="Rechercher un plat"
+      aria-label="Rechercher un plat"
+    />
+    @for (option of filters; track option.value) {
+      <button
+        type="button"
+        (click)="filter.set(option.value)"
+        class="text-sm font-semibold px-4 py-2 rounded-full transition-colors"
+        [class]="filter() === option.value ? 'bg-menu-saffron text-white' : 'bg-white text-menu-ink-soft border border-menu-cream-2'"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
+
+  <div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
+            <th class="px-6 py-3 font-semibold">Plat</th>
+            <th class="px-6 py-3 font-semibold">Catégorie</th>
+            <th class="px-6 py-3 font-semibold">Ingrédients (1 portion)</th>
+            <th class="px-6 py-3 font-semibold text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td colspan="4" class="px-6 py-8 text-center text-menu-ink-soft">Chargement...</td></tr>
+          } @else if (visibleRecipes().length === 0) {
+            <tr><td colspan="4" class="px-6 py-8 text-center text-menu-ink-soft">Aucun plat à afficher.</td></tr>
+          } @else {
+            @for (recipe of visibleRecipes(); track recipe.menuItemId) {
+              <tr class="border-t border-menu-cream-2 cursor-pointer hover:bg-menu-cream" (click)="open(recipe)">
+                <td class="px-6 py-4 text-menu-ink font-semibold">{{ recipe.name }}</td>
+                <td class="px-6 py-4 text-menu-ink-soft">{{ recipe.categoryName ?? '—' }}</td>
+                <td class="px-6 py-4 text-menu-ink-soft">
+                  @if (hasRecipe(recipe)) {
+                    {{ summary(recipe) }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <button type="button" (click)="open(recipe); $event.stopPropagation()" class="text-xs font-semibold text-menu-saffron hover:underline">
+                    {{ hasRecipe(recipe) ? 'Modifier' : 'Créer la recette' }}
+                  </button>
+                  @if (hasRecipe(recipe)) {
+                    <button type="button" (click)="pendingDelete.set(recipe); $event.stopPropagation()" class="ml-3 text-xs font-semibold text-menu-error hover:underline">
+                      Supprimer
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editing(); as recipe) {
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" (click)="close()">
+    <div
+      class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col font-menu-body"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between px-6 py-4 border-b border-menu-cream-2 shrink-0">
+        <h3 class="font-menu-heading font-bold text-lg text-menu-ink">{{ recipe.name }} — 1 portion</h3>
+        <button type="button" (click)="close()" class="text-menu-ink-soft hover:text-menu-ink text-2xl leading-none px-1" aria-label="Fermer">
+          ×
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col">
+        <div class="p-6 flex flex-col gap-3" formArrayName="lines">
+          @if (editingDependents().length) {
+            <p class="text-sm text-menu-ink-soft">
+              Les modifications s'appliquent aussi à ses portions :
+              @for (dependent of editingDependents(); track dependent.menuItemId; let last = $last) {
+                {{ dependent.name }}{{ last ? '.' : ',' }}
+              }
+            </p>
+          } @else {
+            <div class="flex flex-wrap gap-4 text-sm text-menu-ink">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="mode" [checked]="mode() === 'own'" (change)="mode.set('own')" class="h-4 w-4" />
+                Recette propre
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="mode" [checked]="mode() === 'portion'" (change)="mode.set('portion')" class="h-4 w-4" />
+                Portion d'un autre plat (1/2, 1/4…)
+              </label>
+            </div>
+          }
+
+          @if (mode() === 'portion') {
+            @if (baseOptions().length === 0) {
+              <p class="text-sm text-menu-ink-soft">Créez d'abord la recette du plat entier.</p>
+            }
+            <div class="flex flex-wrap items-center gap-2">
+              <select (change)="baseId.set($any($event.target).value)" class="flex-1 min-w-40 p-3 rounded-xl border border-menu-cream-2 bg-white text-sm" aria-label="Plat de base">
+                <option value="" [selected]="!baseId()">Choisir le plat entier</option>
+                @for (base of baseOptions(); track base.menuItemId) {
+                  <option [value]="base.menuItemId" [selected]="base.menuItemId === baseId()">{{ base.name }}</option>
+                }
+              </select>
+              <span class="text-menu-ink-soft">×</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                [value]="factor() ?? ''"
+                (input)="factor.set($any($event.target).valueAsNumber || null)"
+                class="w-24 p-3 rounded-xl border border-menu-cream-2 text-sm"
+                aria-label="Coefficient"
+              />
+              @for (shortcut of factorShortcuts; track shortcut.value) {
+                <button type="button" (click)="factor.set(shortcut.value)" class="text-sm font-semibold px-3 py-2 rounded-full bg-menu-cream-2 text-menu-ink">
+                  {{ shortcut.label }}
+                </button>
+              }
+            </div>
+            @if (portionPreview().length) {
+              <ul class="text-sm text-menu-ink-soft">
+                @for (line of portionPreview(); track line.stockItemId) {
+                  <li>{{ line.name }} : {{ line.quantity }} {{ line.unit }}</li>
+                }
+              </ul>
+            }
+          } @else {
+          @if (stockItems().length === 0) {
+            <p class="text-sm text-menu-ink-soft">Créez d'abord vos ingrédients dans la page Stock (type « Ingrédient »).</p>
+          }
+
+          @for (line of lines.controls; track line; let index = $index) {
+            <div [formGroupName]="index" class="flex flex-wrap items-center gap-2">
+              <select formControlName="stockItemId" (change)="onStockItemChange(line)" class="flex-1 min-w-40 p-3 rounded-xl border border-menu-cream-2 bg-white text-sm" aria-label="Ingrédient">
+                <option value="">Choisir un ingrédient</option>
+                @for (item of stockItems(); track item.id) {
+                  <option [value]="item.id" [disabled]="isTaken(item.id, line)">{{ item.name }} (stock en {{ item.unit }})</option>
+                }
+              </select>
+              <input type="number" min="0" step="any" formControlName="quantity" class="w-28 p-3 rounded-xl border border-menu-cream-2 text-sm" placeholder="Quantité" aria-label="Quantité" />
+              <select formControlName="unit" class="w-24 p-3 rounded-xl border border-menu-cream-2 bg-white text-sm" aria-label="Unité">
+                @for (unit of unitsFor(line); track unit) {
+                  <option [value]="unit">{{ unit }}</option>
+                }
+              </select>
+              <button type="button" (click)="removeLine(index)" class="text-xl text-menu-error px-2" aria-label="Retirer l'ingrédient">×</button>
+            </div>
+          }
+
+          <button type="button" (click)="addLine()" class="self-start text-sm font-semibold text-menu-saffron hover:underline">
+            + Ajouter un ingrédient
+          </button>
+          @if (lines.length === 0) {
+            <p class="text-sm text-menu-ink-soft">Sans ingrédient, enregistrer supprime la recette.</p>
+          }
+          }
+        </div>
+
+        <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-menu-cream-2 shrink-0">
+          @if (hasRecipe(recipe)) {
+            <button type="button" (click)="pendingDelete.set(recipe)" class="mr-auto text-sm font-semibold text-menu-error hover:underline">
+              Supprimer la recette
+            </button>
+          }
+          <button type="button" (click)="close()" class="px-4 py-2 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
+          <button
+            type="submit"
+            [disabled]="saving()"
+            class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-50"
+          >
+            {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<app-delete-confirmation-modal
+  [isOpen]="!!pendingDelete()"
+  title="Supprimer la recette"
+  [message]="deleteMessage()"
+  [isDeleting]="deleting()"
+  (confirm)="confirmDelete()"
+  (cancel)="cancelDelete()"
+/>

@@ -106,6 +106,14 @@ export const routes: Routes = [
                         loadComponent: () =>import('@features/restaurant-view/stock/stock-page.component').then(m => m.StockPageComponent),
                     },
                     {
+                        path: 'recettes',
+                        loadComponent: () =>import('@features/restaurant-view/recipes/recipes-page.component').then(m => m.RecipesPageComponent),
+                    },
+                    {
+                        path: 'inventaire',
+                        loadComponent: () =>import('@features/restaurant-view/inventory/inventory-page.component').then(m => m.InventoryPageComponent),
+                    },
+                    {
                         path: 'dotations',
                         loadComponent: () =>import('@features/restaurant-view/dotations/dotations-page.component').then(m => m.DotationsPageComponent),
                     },

@@ -7,6 +7,8 @@ import {
   StockItem,
   StockMovement,
   StockMovementType,
+  StockItemKind,
+  STOCK_KIND_TABS,
 } from '@app/core/services/stock-items.service';
 import { ToastService } from '@app/shared/services/toast.service';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
@@ -37,6 +39,9 @@ export class StockPageComponent implements OnInit {
   pendingDelete = signal<StockItem | null>(null);
   isDeleting = signal(false);
   loading = signal(true);
+  kind = signal<StockItemKind>('ingredient');
+  readonly kindTabs = STOCK_KIND_TABS;
+  readonly visibleItems = computed(() => this.items().filter((item) => item.kind === this.kind()));
 
   itemDialog = signal<ItemDialogState | null>(null);
   itemForm: FormGroup;
@@ -58,6 +63,7 @@ export class StockPageComponent implements OnInit {
   ) {
     this.itemForm = this.fb.group({
       name: ['', [Validators.required]],
+      kind: ['ingredient', [Validators.required]],
       unit: ['', [Validators.required]],
       alertThreshold: [0, [Validators.required, Validators.min(0)]],
       costPerUnit: [null],
@@ -88,7 +94,7 @@ export class StockPageComponent implements OnInit {
   // ----- Item dialog -----
 
   openCreateItem(): void {
-    this.itemForm.reset({ name: '', unit: '', alertThreshold: 0, costPerUnit: null });
+    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null });
     this.movements.set([]);
     this.itemDialog.set({ mode: 'create', item: null });
   }
@@ -96,6 +102,7 @@ export class StockPageComponent implements OnInit {
   openEditItem(item: StockItem): void {
     this.itemForm.setValue({
       name: item.name,
+      kind: item.kind,
       unit: item.unit,
       alertThreshold: item.alertThreshold,
       costPerUnit: item.costPerUnit ?? null,
@@ -155,6 +162,7 @@ export class StockPageComponent implements OnInit {
 
     request.pipe(finalize(() => this.savingItem.set(false))).subscribe({
       next: () => {
+        this.kind.set(value.kind); // montrer l'onglet où le produit se trouve
         this.toastService.success(dialog?.mode === 'edit' ? 'Produit mis à jour.' : 'Produit créé.');
         this.closeItemDialog();
         this.loadAll();
@@ -200,6 +208,13 @@ export class StockPageComponent implements OnInit {
         next: (response) => this.movements.set(response.data ?? []),
         error: () => this.toastService.error("Impossible de charger l'historique des mouvements."),
       });
+  }
+
+  movementLabel(movement: StockMovement): string {
+    if (movement.menuItemId) {
+      return movement.type === 'retour' ? 'Annulation recette' : 'Consommation recette';
+    }
+    return this.movementTypeLabels[movement.type];
   }
 
   movementAuthorLabel(movement: StockMovement): string {

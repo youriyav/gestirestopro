@@ -348,7 +348,8 @@ export class AdminMenuComponent implements OnInit {
           this.categories.set(categories.data ?? []);
           this.departments.set(departments.data ?? []);
           this.items.set(items.data ?? []);
-          this.stockItems.set(stockItems.data ?? []);
+          // Les ingrédients de cuisine passent par les recettes, pas par un lien direct.
+          this.stockItems.set((stockItems.data ?? []).filter((item) => item.kind !== 'ingredient'));
           this.menus.set(menus);
           this.selectedMenuId.set(menuId);
           this.applyLoadedMenu(loaded);

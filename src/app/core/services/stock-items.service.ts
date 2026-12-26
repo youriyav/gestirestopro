@@ -6,10 +6,19 @@ import { ApiResponse } from '@app/shared/types/api.types';
 
 export type StockMovementType = 'vente' | 'reception' | 'perte' | 'ajustement' | 'attribution' | 'retour';
 
+/** Ingrédient de cuisine (recettes) ou produit fini vendu tel quel (bar). */
+export type StockItemKind = 'ingredient' | 'finished';
+
+export const STOCK_KIND_TABS: { value: StockItemKind; label: string }[] = [
+  { value: 'ingredient', label: 'Ingrédients (cuisine)' },
+  { value: 'finished', label: 'Produits finis (bar)' },
+];
+
 export interface StockItem {
   id: string;
   name: string;
   unit: string;
+  kind: StockItemKind;
   quantityOnHand: number;
   alertThreshold: number;
   costPerUnit?: number | null;
@@ -22,6 +31,8 @@ export interface StockMovement {
   type: StockMovementType;
   quantity: number;
   reason?: string | null;
+  /** Renseigné pour la consommation (ou l'annulation) d'une recette. */
+  menuItemId?: string | null;
   createdByUserId?: string | null;
   createdByUser?: { id: string; first_name: string; last_name: string } | null;
   createdAt: string;
@@ -30,6 +41,7 @@ export interface StockMovement {
 export interface CreateStockItemDto {
   name: string;
   unit: string;
+  kind?: StockItemKind;
   alertThreshold?: number;
   costPerUnit?: number;
 }
@@ -37,6 +49,7 @@ export interface CreateStockItemDto {
 export interface UpdateStockItemDto {
   name?: string;
   unit?: string;
+  kind?: StockItemKind;
   alertThreshold?: number;
   costPerUnit?: number;
 }

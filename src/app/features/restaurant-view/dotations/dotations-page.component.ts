@@ -54,7 +54,7 @@ export class DotationsPageComponent implements OnInit {
     this.balances().reduce((sum, balance) => sum + (balance.soldCost ?? 0), 0),
   );
 
-  /** Produits proposés : tout le stock pour une attribution, ce que le caissier détient pour un retour. */
+  /** Produits proposés : les produits finis pour une attribution, ce que le caissier détient pour un retour. */
   readonly allocationOptions = computed(() =>
     this.allocationMode() === 'return'
       ? this.balances()
@@ -94,7 +94,7 @@ export class DotationsPageComponent implements OnInit {
 
   private loadItems(): void {
     this.stockItemsService.findAll().subscribe({
-      next: (response) => this.items.set(response.data ?? []),
+      next: (response) => this.items.set((response.data ?? []).filter((item) => item.kind !== 'ingredient')),
       error: () => this.toastService.error('Impossible de charger le stock.'),
     });
   }
