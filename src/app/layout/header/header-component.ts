@@ -59,7 +59,8 @@ export class HeaderComponent  {
 
   userRole = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return role === 'super_admin' ? 'Super Admin' : (role ?? '');
+    if (role === 'super_admin') return 'Super Admin';
+    return role === 'supervisor' ? 'Superviseur' : (role ?? '');
   });
 
   userInitials = computed(() => {

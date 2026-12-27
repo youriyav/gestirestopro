@@ -1,3 +1,4 @@
+import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -25,7 +26,7 @@ const CASHIER_MOVEMENT_LABELS: Record<CashierMovementType, string> = {
 @Component({
   selector: 'app-dotations-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
   templateUrl: './dotations-page.component.html',
   styleUrl: './dotations-page.component.css',
 })

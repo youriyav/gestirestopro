@@ -1,10 +1,11 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, tap, finalize, catchError, throwError, shareReplay } from 'rxjs';
+import { Observable, tap, finalize, throwError, shareReplay } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
 import { USER_ROLES } from '@app/shared/enums';
+import { PermissionAction, PermissionGrid, PermissionKey, PermissionModule } from '@app/shared/types/permissions';
 
 export interface User {
   id: string;
@@ -16,6 +17,8 @@ export interface User {
   isAdmin: boolean;
   role?: USER_ROLES;
   isActivate: boolean;
+  /** Présent uniquement pour un superviseur. */
+  permissions?: PermissionGrid;
 }
 
 export interface ImpersonatedRestaurant {
@@ -91,6 +94,20 @@ export class AuthService {
 
   readonly isImpersonating = computed(() => this._impersonationToken() !== null);
 
+  /**
+   * L'utilisateur a-t-il l'une de ces autorisations ? Seul un superviseur est
+   * limité par la grille ; les autres rôles sont gérés par les rôles de route.
+   */
+  can(...keys: PermissionKey[]): boolean {
+    const user = this.currentUser();
+    if (user?.role !== USER_ROLES.SUPERVISOR) return true;
+
+    return keys.some((key) => {
+      const [module, action] = key.split('.') as [PermissionModule, PermissionAction];
+      return user.permissions?.[module]?.includes(action) ?? false;
+    });
+  }
+
   startImpersonation(accessToken: string, restaurant: ImpersonatedRestaurant): void {
     this._impersonationToken.set(accessToken);
     this._impersonatedRestaurant.set(restaurant);
@@ -142,25 +159,13 @@ export class AuthService {
 
   getProfile(): Observable<ApiResponse<User>> {
     this._isLoading.set(true);
-    console.log(environment.apiUrl)
-    console.log(this.API_URL)
+    // Une erreur ne déconnecte pas : la fin de session (refresh refusé) est
+    // décidée par authInterceptor, pas par une coupure ou une erreur serveur.
     return this.http.get<ApiResponse<User>>(`${this.API_URL}/profile`).pipe(
       tap(response => {
         this._currentUser.set(response.data!);
         this.saveUserToStorage(response.data!);
       }),
-
-      catchError(error => {
-      console.error('Get profile failed', error);
-
-      // Optional: clear user on auth error
-      if (error.status !== 401) {
-        this.logout();
-      }
-      // rethrow error so components can react
-      return throwError(() => error);
-    }),
-
       finalize(() => this._isLoading.set(false))
     );
   }

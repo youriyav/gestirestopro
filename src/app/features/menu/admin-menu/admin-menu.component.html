@@ -10,21 +10,21 @@
         placeholder="Rechercher un article…"
         class="w-64 p-3 rounded-xl border border-menu-cream-2 bg-white"
       />
-      <button
+      <button *appCan="'menu.create'"
         type="button"
         (click)="openCreateCategory()"
         class="font-semibold text-menu-ink border border-menu-cream-2 bg-white hover:bg-menu-cream-2 px-5 py-2.5 rounded-full transition-colors"
       >
         + Catégorie
       </button>
-      <button
+      <button *appCan="'menu.update'"
         type="button"
         (click)="openAddExistingDish()"
         class="font-semibold text-menu-ink border border-menu-cream-2 bg-white hover:bg-menu-cream-2 px-5 py-2.5 rounded-full transition-colors"
       >
         + Article existant
       </button>
-      <button
+      <button *appCan="'menu.create'"
         type="button"
         (click)="openCreateDish()"
         class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors"
@@ -59,13 +59,13 @@
           }
         </button>
         @if (selectedMenuId() === menu.id) {
-          <button type="button" (click)="openEditMenu(menu)" title="Modifier ce menu" class="pr-3 pl-1 py-1.5 text-white">
+          <button *appCan="'menu.update'" type="button" (click)="openEditMenu(menu)" title="Modifier ce menu" class="pr-3 pl-1 py-1.5 text-white">
             <app-pencil-icon />
           </button>
         }
       </span>
     }
-    <button type="button" (click)="openCreateMenu()" class="text-sm font-semibold text-menu-saffron hover:underline">
+    <button *appCan="'menu.create'" type="button" (click)="openCreateMenu()" class="text-sm font-semibold text-menu-saffron hover:underline">
       + Nouveau menu
     </button>
     <span class="flex-1"></span>
@@ -143,7 +143,7 @@
                 <span class="text-xs text-menu-ink-soft tabular-nums">{{ itemCount(category.id) }}</span>
               </button>
               <span class="flex items-center gap-1 shrink-0">
-                <button
+                <button *appCan="'menu.update'"
                   type="button"
                   (click)="moveCategory(category, -1)"
                   [disabled]="isFirstCategory(category)"
@@ -152,7 +152,7 @@
                 >
                   ↑
                 </button>
-                <button
+                <button *appCan="'menu.update'"
                   type="button"
                   (click)="moveCategory(category, 1)"
                   [disabled]="isLastCategory(category)"
@@ -161,7 +161,7 @@
                 >
                   ↓
                 </button>
-                <button type="button" (click)="openEditCategory(category)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
+                <button *appCan="'menu.update'" type="button" (click)="openEditCategory(category)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
                   <app-pencil-icon />
                 </button>
               </span>
@@ -173,7 +173,7 @@
           }
         </ul>
         <div class="border-t border-menu-cream-2 px-4 py-3">
-          <button type="button" (click)="openCreateCategory()" class="text-sm font-semibold text-menu-saffron hover:underline">
+          <button *appCan="'menu.create'" type="button" (click)="openCreateCategory()" class="text-sm font-semibold text-menu-saffron hover:underline">
             + Ajouter une catégorie
           </button>
         </div>
@@ -252,8 +252,8 @@
               <p class="font-menu-heading font-bold text-menu-ink text-lg">Aucun article ici dans « {{ selectedMenu()?.name }} »</p>
               <p class="text-sm text-menu-ink-soft mt-1">Créez un article, ou ajoutez à ce menu un article d'un autre menu.</p>
               <div class="flex gap-4 mt-3">
-                <button type="button" (click)="openCreateDish()" class="text-sm font-semibold text-menu-saffron hover:underline">+ Nouvel article</button>
-                <button type="button" (click)="openAddExistingDish()" class="text-sm font-semibold text-menu-saffron hover:underline">+ Article existant</button>
+                <button *appCan="'menu.create'" type="button" (click)="openCreateDish()" class="text-sm font-semibold text-menu-saffron hover:underline">+ Nouvel article</button>
+                <button *appCan="'menu.update'" type="button" (click)="openAddExistingDish()" class="text-sm font-semibold text-menu-saffron hover:underline">+ Article existant</button>
               </div>
             }
           </div>
@@ -296,7 +296,7 @@
                           type="number"
                           min="0"
                           [value]="item.menuPrice"
-                          (change)="onPriceChange(item, $event)"
+                          [disabled]="!auth.can('menu.update')" (change)="onPriceChange(item, $event)"
                           (keydown.enter)="$any($event.target).blur()"
                           class="w-24 p-1.5 rounded-lg border border-transparent hover:border-menu-cream-2 focus:border-menu-saffron text-right bg-transparent"
                           [attr.aria-label]="'Prix de ' + item.name"
@@ -309,7 +309,7 @@
                   </td>
                   <td class="px-3 py-3">
                     @if (item.inMenu) {
-                      <button type="button" (click)="toggleAvailability(item)" class="flex items-center gap-2">
+                      <button type="button" [disabled]="!auth.can('menu.update')" (click)="toggleAvailability(item)" class="flex items-center gap-2">
                         <span
                           class="w-8 h-[18px] rounded-full border border-menu-cream-2 flex items-center px-0.5 transition-colors"
                           [class.bg-menu-saffron]="item.menuAvailable"
@@ -321,7 +321,7 @@
                         <span class="text-xs text-menu-ink-soft">{{ item.menuAvailable ? 'Disponible' : 'Épuisé' }}</span>
                       </button>
                     } @else {
-                      <button type="button" (click)="addToMenu(item)" class="text-xs font-semibold text-menu-saffron hover:underline">
+                      <button *appCan="'menu.update'" type="button" (click)="addToMenu(item)" class="text-xs font-semibold text-menu-saffron hover:underline">
                         + Ajouter à ce menu
                       </button>
                     }
@@ -329,21 +329,21 @@
                   <td class="px-6 py-3 text-right">
                     <span class="inline-flex gap-2">
                       @if (item.inMenu && canReorderDishes()) {
-                        <button type="button" (click)="moveDish(item, -1)" [disabled]="isFirstDish(item)" title="Monter" aria-label="Monter" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↑</button>
-                        <button type="button" (click)="moveDish(item, 1)" [disabled]="isLastDish(item)" title="Descendre" aria-label="Descendre" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↓</button>
+                        <button *appCan="'menu.update'" type="button" (click)="moveDish(item, -1)" [disabled]="isFirstDish(item)" title="Monter" aria-label="Monter" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↑</button>
+                        <button *appCan="'menu.update'" type="button" (click)="moveDish(item, 1)" [disabled]="isLastDish(item)" title="Descendre" aria-label="Descendre" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↓</button>
                       }
                       @if (item.inMenu) {
-                        <button type="button" (click)="removeFromMenu(item)" title="Retirer de ce menu" class="p-1 text-menu-ink-soft hover:text-menu-ink">
+                        <button *appCan="'menu.delete'" type="button" (click)="removeFromMenu(item)" title="Retirer de ce menu" class="p-1 text-menu-ink-soft hover:text-menu-ink">
                           <app-close-icon />
                         </button>
                       }
-                      <button type="button" (click)="openEditDish(item)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
+                      <button *appCan="'menu.update'" type="button" (click)="openEditDish(item)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
                         <app-pencil-icon />
                       </button>
-                      <button type="button" (click)="duplicateDish(item)" title="Dupliquer" class="p-1 text-menu-ink-soft hover:text-menu-ink">
+                      <button *appCan="'menu.create'" type="button" (click)="duplicateDish(item)" title="Dupliquer" class="p-1 text-menu-ink-soft hover:text-menu-ink">
                         <app-copy-icon />
                       </button>
-                      <button type="button" (click)="requestDeleteItem(item)" title="Supprimer" class="p-1 text-menu-error hover:text-menu-error">
+                      <button *appCan="'menu.delete'" type="button" (click)="requestDeleteItem(item)" title="Supprimer" class="p-1 text-menu-error hover:text-menu-error">
                         <app-trash-icon />
                       </button>
                     </span>
@@ -371,7 +371,7 @@
                   </div>
                   <div class="flex items-center justify-between border-t border-menu-cream-2 pt-2">
                     @if (item.inMenu) {
-                      <button type="button" (click)="toggleAvailability(item)" class="flex items-center gap-1.5">
+                      <button type="button" [disabled]="!auth.can('menu.update')" (click)="toggleAvailability(item)" class="flex items-center gap-1.5">
                         <span
                           class="w-8 h-[18px] rounded-full border border-menu-cream-2 flex items-center px-0.5 transition-colors"
                           [class.bg-menu-saffron]="item.menuAvailable"
@@ -383,16 +383,16 @@
                         <span class="text-xs text-menu-ink-soft">{{ item.menuAvailable ? 'Disponible' : 'Épuisé' }}</span>
                       </button>
                     } @else {
-                      <button type="button" (click)="addToMenu(item)" class="text-xs font-semibold text-menu-saffron hover:underline">
+                      <button *appCan="'menu.update'" type="button" (click)="addToMenu(item)" class="text-xs font-semibold text-menu-saffron hover:underline">
                         + Ajouter
                       </button>
                     }
                     <span class="flex items-center gap-1">
                       @if (item.inMenu && canReorderDishes()) {
-                        <button type="button" (click)="moveDish(item, -1)" [disabled]="isFirstDish(item)" aria-label="Monter" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↑</button>
-                        <button type="button" (click)="moveDish(item, 1)" [disabled]="isLastDish(item)" aria-label="Descendre" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↓</button>
+                        <button *appCan="'menu.update'" type="button" (click)="moveDish(item, -1)" [disabled]="isFirstDish(item)" aria-label="Monter" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↑</button>
+                        <button *appCan="'menu.update'" type="button" (click)="moveDish(item, 1)" [disabled]="isLastDish(item)" aria-label="Descendre" class="p-1 text-menu-ink-soft hover:text-menu-ink disabled:opacity-30">↓</button>
                       }
-                      <button type="button" (click)="openEditDish(item)" class="text-xs font-semibold text-menu-saffron hover:underline">
+                      <button *appCan="'menu.update'" type="button" (click)="openEditDish(item)" class="text-xs font-semibold text-menu-saffron hover:underline">
                         Modifier
                       </button>
                     </span>
@@ -659,10 +659,10 @@
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2">
           @if (categoryDialog()?.mode === 'edit') {
             <div class="flex flex-col items-start gap-1">
-              <button type="button" (click)="unlinkCategoryFromDialog()" class="text-sm font-semibold text-menu-ink-soft hover:underline">
+              <button *appCan="'menu.delete'" type="button" (click)="unlinkCategoryFromDialog()" class="text-sm font-semibold text-menu-ink-soft hover:underline">
                 Retirer de ce menu
               </button>
-              <button type="button" (click)="deleteCategoryFromDialog()" class="text-sm font-semibold text-menu-error hover:underline">
+              <button *appCan="'menu.delete'" type="button" (click)="deleteCategoryFromDialog()" class="text-sm font-semibold text-menu-error hover:underline">
                 Supprimer partout
               </button>
             </div>
@@ -733,7 +733,7 @@
         </div>
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2">
           @if (menuDialog()?.mode === 'edit' && !selectedMenu()?.isDefault) {
-            <button type="button" (click)="deleteMenuFromDialog()" class="text-sm font-semibold text-menu-error hover:underline">
+            <button *appCan="'menu.delete'" type="button" (click)="deleteMenuFromDialog()" class="text-sm font-semibold text-menu-error hover:underline">
               Supprimer le menu
             </button>
           }

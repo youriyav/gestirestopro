@@ -1,3 +1,4 @@
+import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs/operators';
@@ -17,7 +18,7 @@ const round = (value: number): number => Math.round(value * 1e6) / 1e6;
 @Component({
   selector: 'app-inventory-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CanDirective, CommonModule],
   templateUrl: './inventory-page.component.html',
 })
 export class InventoryPageComponent implements OnInit {

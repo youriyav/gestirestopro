@@ -1,3 +1,4 @@
+import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ExpensesService, Expense } from '@app/core/services/expenses.service';
@@ -22,7 +23,7 @@ function todayIso(): string {
 @Component({
   selector: 'app-expenses-page',
   standalone: true,
-  imports: [CommonModule, DeleteConfirmationModal, TrashIcon],
+  imports: [CanDirective, CommonModule, DeleteConfirmationModal, TrashIcon],
   templateUrl: './expenses-page.component.html',
   styleUrl: './expenses-page.component.css',
 })

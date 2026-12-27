@@ -2,6 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UsersService, User } from '@app/core/services/users.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { CanDirective } from '@app/shared/directives/can.directive';
+import { SupervisorPermissionsCardComponent } from './supervisor-permissions-card/supervisor-permissions-card.component';
 import { ToastService } from '@app/shared/services/toast.service';
 import { USER_ROLES } from '@app/shared/enums';
 import { PencilIcon } from '@app/components/ui/icons/pencil/pencil.icon';
@@ -16,13 +19,14 @@ const MANAGEABLE_ROLES: string[] = [USER_ROLES.SERVER, USER_ROLES.CASHIER];
 @Component({
   selector: 'app-personnels-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, PencilIcon, PowerIcon, TrashIcon, EyeIcon, DeleteConfirmationModal],
+  imports: [CommonModule, ReactiveFormsModule, PencilIcon, PowerIcon, TrashIcon, EyeIcon, DeleteConfirmationModal, CanDirective, SupervisorPermissionsCardComponent],
   templateUrl: './personnels-tab.component.html',
 })
 export class PersonnelsTabComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly toastService = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
 
   members = signal<User[]>([]);
   isLoading = signal<boolean>(true);
@@ -40,7 +44,37 @@ export class PersonnelsTabComponent implements OnInit {
     last_name: ['', [Validators.required]],
     phone: ['', [Validators.required]],
     role: [USER_ROLES.SERVER, [Validators.required]],
+    email: [''],
+    password: [''],
   });
+
+  constructor() {
+    this.form.controls['role'].valueChanges.subscribe(() => this.updateCredentialValidators());
+  }
+
+  /** Seuls le propriétaire et le super admin gèrent les superviseurs et leurs droits. */
+  canManageSupervisors(): boolean {
+    const role = this.authService.currentUser()?.role;
+    return role === USER_ROLES.OWNER || role === USER_ROLES.SUPER_ADMIN;
+  }
+
+  isSupervisorForm(): boolean {
+    return this.form.controls['role'].value === USER_ROLES.SUPERVISOR;
+  }
+
+  /** Email et mot de passe (connexion web) : réservés aux superviseurs. */
+  private updateCredentialValidators(): void {
+    const { email, password } = this.form.controls;
+    const supervisor = this.isSupervisorForm();
+    const creating = this.dialogMode() === 'create';
+
+    email.setValidators(supervisor ? [Validators.required, Validators.email] : []);
+    password.setValidators(
+      supervisor ? [...(creating ? [Validators.required] : []), Validators.minLength(8)] : [],
+    );
+    email.updateValueAndValidity();
+    password.updateValueAndValidity();
+  }
 
   ngOnInit(): void {
     this.load();
@@ -68,6 +102,8 @@ export class PersonnelsTabComponent implements OnInit {
         return 'Serveur';
       case USER_ROLES.CASHIER:
         return 'Caissier';
+      case USER_ROLES.SUPERVISOR:
+        return 'Superviseur';
       case USER_ROLES.STAFF:
         return 'Staff';
       case USER_ROLES.MEMBER:
@@ -77,8 +113,9 @@ export class PersonnelsTabComponent implements OnInit {
     }
   }
 
-  /** Only server/cashier rows are managed from this popup — never the restaurant owner or other legacy accounts. */
+  /** Server/cashier rows, plus supervisors for who may manage them — never the owner or other legacy accounts. */
   isManageable(member: User): boolean {
+    if (member.role === USER_ROLES.SUPERVISOR) return this.canManageSupervisors();
     return MANAGEABLE_ROLES.includes(member.role ?? '');
   }
 
@@ -98,6 +135,7 @@ export class PersonnelsTabComponent implements OnInit {
       last_name: member.last_name,
       phone: member.phone,
       role: member.role ?? USER_ROLES.SERVER,
+      email: member.role === USER_ROLES.SUPERVISOR ? member.email : '',
     });
   }
 
@@ -115,6 +153,11 @@ export class PersonnelsTabComponent implements OnInit {
 
     const value = { ...this.form.value };
     const editingId = this.editingId();
+
+    // Les comptes mobiles n'ont ni email ni mot de passe ; à la modification,
+    // un mot de passe vide conserve l'ancien.
+    if (!this.isSupervisorForm()) delete value.email;
+    if (!this.isSupervisorForm() || !value.password) delete value.password;
 
     if (!editingId) {
       value.isActivate = true;

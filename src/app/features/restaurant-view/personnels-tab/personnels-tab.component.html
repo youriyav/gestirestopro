@@ -2,9 +2,10 @@
   <div class="flex items-center justify-between mb-6">
     <div>
       <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Personnels</h1>
-      <p class="text-sm text-menu-ink-soft">Serveurs et caissiers de l'application mobile</p>
+      <p class="text-sm text-menu-ink-soft">Serveurs, caissiers et superviseurs du restaurant</p>
     </div>
     <button
+      *appCan="'personnel.create'"
       type="button"
       (click)="openCreate()"
       class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors"
@@ -54,10 +55,11 @@
                 <td class="px-6 py-4 text-right">
                   @if (isManageable(member)) {
                     <span class="inline-flex gap-2">
-                      <button type="button" (click)="openEdit(member)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
+                      <button *appCan="'personnel.update'" type="button" (click)="openEdit(member)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
                         <app-pencil-icon />
                       </button>
                       <button
+                        *appCan="'personnel.update'"
                         type="button"
                         (click)="toggleActive(member)"
                         [title]="member.isActivate ? 'Désactiver' : 'Activer'"
@@ -68,10 +70,10 @@
                       >
                         <app-power-icon />
                       </button>
-                      <button type="button" (click)="requestDelete(member)" title="Supprimer" class="p-1 text-menu-error hover:text-menu-error">
+                      <button *appCan="'personnel.delete'" type="button" (click)="requestDelete(member)" title="Supprimer" class="p-1 text-menu-error hover:text-menu-error">
                         <app-trash-icon />
                       </button>
-                      <button type="button" (click)="reveal(member)" title="Afficher le code" class="p-1 text-menu-ink-soft hover:text-menu-ink">
+                      <button *appCan="'personnel.update'" type="button" (click)="reveal(member)" title="Afficher le code" class="p-1 text-menu-ink-soft hover:text-menu-ink">
                         <app-eye-icon />
                       </button>
                     </span>
@@ -86,6 +88,10 @@
       </table>
     </div>
   </div>
+
+  @if (canManageSupervisors()) {
+    <app-supervisor-permissions-card />
+  }
 </div>
 
 <!-- Dialogue ajout / modification -->
@@ -129,10 +135,34 @@
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Rôle</label>
             <select formControlName="role" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
-              <option [value]="USER_ROLES.SERVER">Serveur</option>
-              <option [value]="USER_ROLES.CASHIER">Caissier</option>
+              @if (dialogMode() === 'edit' && isSupervisorForm()) {
+                <!-- Un compte ne devient pas superviseur et ne cesse pas de l'être. -->
+                <option [value]="USER_ROLES.SUPERVISOR">Superviseur</option>
+              } @else {
+                <option [value]="USER_ROLES.SERVER">Serveur</option>
+                <option [value]="USER_ROLES.CASHIER">Caissier</option>
+                @if (dialogMode() === 'create' && canManageSupervisors()) {
+                  <option [value]="USER_ROLES.SUPERVISOR">Superviseur</option>
+                }
+              }
             </select>
           </div>
+          @if (isSupervisorForm()) {
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-menu-ink">Email</label>
+              <input type="email" formControlName="email" autocomplete="off" class="p-3 rounded-xl border border-menu-cream-2" placeholder="awa@exemple.com" />
+              @if (form.get('email')?.invalid && form.get('email')?.touched) {
+                <p class="text-xs text-menu-error">Saisissez un email valide.</p>
+              }
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-menu-ink">Mot de passe</label>
+              <input type="password" formControlName="password" autocomplete="new-password" class="p-3 rounded-xl border border-menu-cream-2" [placeholder]="dialogMode() === 'edit' ? 'Inchangé si vide' : '8 caractères minimum'" />
+              @if (form.get('password')?.invalid && form.get('password')?.touched) {
+                <p class="text-xs text-menu-error">8 caractères minimum.</p>
+              }
+            </div>
+          }
         </div>
         <p class="px-6 pb-2 text-xs text-menu-ink-soft">
           @if (dialogMode() === 'create') {

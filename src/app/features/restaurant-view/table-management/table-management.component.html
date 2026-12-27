@@ -10,14 +10,14 @@
         placeholder="Rechercher une table…"
         class="w-64 p-3 rounded-xl border border-menu-cream-2 bg-white"
       />
-      <button
+      <button *appCan="'table.create'"
         type="button"
         (click)="openCreateEmplacement()"
         class="font-semibold text-menu-ink border border-menu-cream-2 bg-white hover:bg-menu-cream-2 px-5 py-2.5 rounded-full transition-colors"
       >
         + Emplacement
       </button>
-      <button
+      <button *appCan="'table.create'"
         type="button"
         (click)="openCreateTable()"
         class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors"
@@ -103,7 +103,7 @@
                 <span class="text-xs text-menu-ink-soft tabular-nums">{{ tableCount(emplacement.id) }}</span>
               </button>
               <span class="flex items-center gap-1 shrink-0">
-                <button
+                <button *appCan="'table.update'"
                   type="button"
                   (click)="moveEmplacement(emplacement, -1)"
                   [disabled]="isFirstEmplacement(emplacement)"
@@ -112,7 +112,7 @@
                 >
                   ↑
                 </button>
-                <button
+                <button *appCan="'table.update'"
                   type="button"
                   (click)="moveEmplacement(emplacement, 1)"
                   [disabled]="isLastEmplacement(emplacement)"
@@ -121,7 +121,7 @@
                 >
                   ↓
                 </button>
-                <button type="button" (click)="openEditEmplacement(emplacement)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
+                <button *appCan="'table.update'" type="button" (click)="openEditEmplacement(emplacement)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
                   <app-pencil-icon />
                 </button>
               </span>
@@ -129,7 +129,7 @@
           }
         </ul>
         <div class="border-t border-menu-cream-2 px-4 py-3">
-          <button type="button" (click)="openCreateEmplacement()" class="text-sm font-semibold text-menu-saffron hover:underline">
+          <button *appCan="'table.create'" type="button" (click)="openCreateEmplacement()" class="text-sm font-semibold text-menu-saffron hover:underline">
             + Ajouter un emplacement
           </button>
         </div>
@@ -273,10 +273,10 @@
                   </td>
                   <td class="px-6 py-3 text-right">
                     <span class="inline-flex gap-2">
-                      <button type="button" (click)="openEditTable(table)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
+                      <button *appCan="'table.update'" type="button" (click)="openEditTable(table)" title="Modifier" class="p-1 text-menu-saffron hover:text-menu-saffron-deep">
                         <app-pencil-icon />
                       </button>
-                      <button type="button" (click)="requestDeleteTable(table)" title="Supprimer" class="p-1 text-menu-error hover:text-menu-error">
+                      <button *appCan="'table.delete'" type="button" (click)="requestDeleteTable(table)" title="Supprimer" class="p-1 text-menu-error hover:text-menu-error">
                         <app-trash-icon />
                       </button>
                     </span>
@@ -317,7 +317,7 @@
                   } @else {
                     <span class="text-xs text-menu-ink-soft">Aucun personnel</span>
                   }
-                  <button type="button" (click)="openEditTable(table)" class="text-xs font-semibold text-menu-saffron hover:underline">
+                  <button *appCan="'table.update'" type="button" (click)="openEditTable(table)" class="text-xs font-semibold text-menu-saffron hover:underline">
                     Modifier
                   </button>
                 </div>
@@ -432,7 +432,7 @@
         </div>
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2">
           @if (emplacementDialog()?.mode === 'edit') {
-            <button type="button" (click)="deleteEmplacementFromDialog()" class="text-sm font-semibold text-menu-error hover:underline">
+            <button *appCan="'table.delete'" type="button" (click)="deleteEmplacementFromDialog()" class="text-sm font-semibold text-menu-error hover:underline">
               Supprimer l'emplacement
             </button>
           }

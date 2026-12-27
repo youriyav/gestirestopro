@@ -1,3 +1,4 @@
+import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, HostListener, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -30,7 +31,7 @@ const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.css',
 })

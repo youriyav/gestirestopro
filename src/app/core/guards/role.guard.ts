@@ -23,7 +23,7 @@ export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   // Renvoyer vers l'accueil du rôle, pas vers /dashboard en dur : /dashboard
   // est réservé au super admin, et un propriétaire y bouclait sans fin
   // (page blanche) dès qu'une session était restée dans le localStorage.
-  const home = homeUrlFor(userRole);
+  const home = homeUrlFor(userRole, authService.currentUser()?.permissions);
   if (home) {
     return router.parseUrl(home);
   }

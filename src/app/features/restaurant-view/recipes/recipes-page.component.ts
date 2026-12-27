@@ -1,3 +1,4 @@
+import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +15,7 @@ type RecipeFilter = 'all' | 'with' | 'without';
 @Component({
   selector: 'app-recipes-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
   templateUrl: './recipes-page.component.html',
 })
 export class RecipesPageComponent implements OnInit {

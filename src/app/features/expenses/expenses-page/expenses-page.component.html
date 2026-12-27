@@ -54,7 +54,7 @@
                   {{ expense.amount | number:'1.0-0':'fr' }} F
                 </td>
                 <td class="px-6 py-4 text-right">
-                  <button
+                  <button *appCan="'expense.delete'"
                     type="button"
                     (click)="askDelete(expense)"
                     class="p-1.5 rounded-lg text-menu-ink-soft hover:text-menu-error hover:bg-menu-error-bg transition-colors"

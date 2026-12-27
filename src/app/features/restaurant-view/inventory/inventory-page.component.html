@@ -83,7 +83,7 @@
         placeholder="Note (optionnel)"
         aria-label="Note"
       />
-      <button
+      <button *appCan="'inventory.create'"
         type="button"
         (click)="confirming.set(true)"
         [disabled]="countedLines().length === 0"

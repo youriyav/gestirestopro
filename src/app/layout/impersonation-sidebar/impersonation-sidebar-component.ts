@@ -12,12 +12,14 @@ import { WalletIcon } from '@app/components/ui/icons/wallet/wallet.icon';
 import { OrdersIcon } from '@app/components/ui/icons/orders/orders.icon';
 import { InventoryIcon } from '@app/components/ui/icons/inventory/inventory.icon';
 import { USER_ROLES } from '@app/shared/enums';
+import { PermissionModule } from '@app/shared/types/permissions';
 
 interface RestaurantNavItem {
   label: string;
   route: string;
   icon: Type<unknown>;
   roles?: USER_ROLES[]; // Rôles autorisés — absent = accessible à tous (une fois dans ce menu)
+  module?: PermissionModule; // Module à voir pour un superviseur — absent = page interdite
 }
 
 @Component({
@@ -38,36 +40,36 @@ export class ImpersonationSidebarComponent {
 
   readonly navItems: RestaurantNavItem[] = [
     { label: 'Dashboard', route: '/restaurant-view/dashboard', icon: HomeIcon },
-    { label: 'Table', route: '/restaurant-view/table', icon: RestaurantIcon },
-    { label: 'Menu', route: '/restaurant-view/menu', icon: PlatIcon },
-    { label: 'Personnels', route: '/restaurant-view/personnels', icon: UsersIcon },
+    { label: 'Table', route: '/restaurant-view/table', module: 'table', icon: RestaurantIcon },
+    { label: 'Menu', route: '/restaurant-view/menu', module: 'menu', icon: PlatIcon },
+    { label: 'Personnels', route: '/restaurant-view/personnels', module: 'personnel', icon: UsersIcon },
     {
       label: 'Stock',
-      route: '/restaurant-view/stock',
+      route: '/restaurant-view/stock', module: 'inventory',
       icon: InventoryIcon,
       roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
     },
     {
       label: 'Recettes',
-      route: '/restaurant-view/recettes',
+      route: '/restaurant-view/recettes', module: 'inventory',
       icon: PlatIcon,
       roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
     },
     {
       label: 'Inventaire',
-      route: '/restaurant-view/inventaire',
+      route: '/restaurant-view/inventaire', module: 'inventory',
       icon: InventoryIcon,
       roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
     },
     {
       label: 'Dotations',
-      route: '/restaurant-view/dotations',
+      route: '/restaurant-view/dotations', module: 'allocation',
       icon: InventoryIcon,
       roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
     },
-    { label: 'Ventes', route: '/restaurant-view/ventes', icon: RevenueIcon },
-    { label: 'Additions', route: '/restaurant-view/additions', icon: OrdersIcon },
-    { label: 'Dépenses', route: '/restaurant-view/depenses', icon: WalletIcon },
+    { label: 'Ventes', route: '/restaurant-view/ventes', module: 'bill', icon: RevenueIcon },
+    { label: 'Additions', route: '/restaurant-view/additions', module: 'bill', icon: OrdersIcon },
+    { label: 'Dépenses', route: '/restaurant-view/depenses', module: 'expense', icon: WalletIcon },
     { label: 'Paramètres', route: '/restaurant-view/parametres', icon: SettingsIcon },
   ];
 
@@ -85,8 +87,15 @@ export class ImpersonationSidebarComponent {
    * filtrée : ce rôle ne doit voir que "Stock".
    */
   readonly filteredNavItems = computed<RestaurantNavItem[]>(() =>
-    this.authService.isImpersonating() ? this.navItems : this.navItems.filter((item) => this.hasRole(item.roles)),
+    this.authService.isImpersonating() ? this.navItems : this.navItems.filter((item) => this.isVisible(item)),
   );
+
+  private isVisible(item: RestaurantNavItem): boolean {
+    if (this.authService.currentUser()?.role === USER_ROLES.SUPERVISOR) {
+      return !!item.module && this.authService.can(`${item.module}.view`);
+    }
+    return this.hasRole(item.roles);
+  }
 
   planLabel(plan: string | undefined): string {
     switch (plan) {
@@ -138,6 +147,7 @@ export class ImpersonationSidebarComponent {
     const roleLabels: Partial<Record<USER_ROLES, string>> = {
       [USER_ROLES.OWNER]: 'Propriétaire',
       [USER_ROLES.STOCK_MANAGER]: 'Gestionnaire de stock',
+      [USER_ROLES.SUPERVISOR]: 'Superviseur',
     };
     const role = this.authService.currentUser()?.role;
     return (role && roleLabels[role]) || '';

@@ -119,6 +119,7 @@ export class SidebarComponent implements OnInit {
         [USER_ROLES.SERVER]: 'SERVEUR',
         [USER_ROLES.CASHIER]: 'CAISSIER',
         [USER_ROLES.STOCK_MANAGER]: 'GESTIONNAIRE DE STOCK',
+        [USER_ROLES.SUPERVISOR]: 'SUPERVISEUR',
       };
     return roleMap[user!.role!] 
 

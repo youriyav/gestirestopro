@@ -1,3 +1,4 @@
+import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, HostListener, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -40,7 +41,7 @@ const VIEW_STORAGE_KEY = 'table-management-view';
 @Component({
   selector: 'app-table-management',
   standalone: true,
-  imports: [
+  imports: [CanDirective, 
     CommonModule,
     ReactiveFormsModule,
     DeleteConfirmationModal,

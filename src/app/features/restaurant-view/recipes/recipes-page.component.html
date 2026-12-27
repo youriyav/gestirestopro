@@ -56,11 +56,11 @@
                   }
                 </td>
                 <td class="px-6 py-4 text-right">
-                  <button type="button" (click)="open(recipe); $event.stopPropagation()" class="text-xs font-semibold text-menu-saffron hover:underline">
+                  <button *appCan="'inventory.update'" type="button" (click)="open(recipe); $event.stopPropagation()" class="text-xs font-semibold text-menu-saffron hover:underline">
                     {{ hasRecipe(recipe) ? 'Modifier' : 'Créer la recette' }}
                   </button>
                   @if (hasRecipe(recipe)) {
-                    <button type="button" (click)="pendingDelete.set(recipe); $event.stopPropagation()" class="ml-3 text-xs font-semibold text-menu-error hover:underline">
+                    <button *appCan="'inventory.update'" type="button" (click)="pendingDelete.set(recipe); $event.stopPropagation()" class="ml-3 text-xs font-semibold text-menu-error hover:underline">
                       Supprimer
                     </button>
                   }
@@ -184,7 +184,7 @@
             </button>
           }
           <button type="button" (click)="close()" class="px-4 py-2 text-menu-ink-soft hover:text-menu-ink">Annuler</button>
-          <button
+          <button *appCan="'inventory.update'"
             type="submit"
             [disabled]="saving()"
             class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-50"

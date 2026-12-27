@@ -1,3 +1,5 @@
+import { AuthService } from '@app/core/services/auth.service';
+import { CanDirective } from '@app/shared/directives/can.directive';
 import {
   Component,
   ElementRef,
@@ -108,7 +110,7 @@ function formatFcfa(value: number): string {
 @Component({
   selector: 'app-admin-menu',
   standalone: true,
-  imports: [
+  imports: [CanDirective, 
     CommonModule,
     ReactiveFormsModule,
     DeleteConfirmationModal,
@@ -124,6 +126,8 @@ function formatFcfa(value: number): string {
   styleUrl: './admin-menu.component.css',
 })
 export class AdminMenuComponent implements OnInit {
+  readonly auth = inject(AuthService);
+
   categories = signal<MenuCategory[]>([]);
   items = signal<MenuItem[]>([]);
   stockItems = signal<StockItem[]>([]);
