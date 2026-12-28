@@ -1,0 +1,96 @@
+<div class="bg-white rounded-2xl border border-menu-cream-2 p-6 w-full max-w-md">
+  <h2 class="font-menu-heading text-lg font-bold text-menu-ink mb-1">Ticket de caisse</h2>
+  <p class="text-sm text-menu-ink-soft mb-4">
+    Entête et bas de page des additions, reçus et clôtures de caisse. Le texte est toujours centré.
+  </p>
+
+  @if (isLoading()) {
+    <p class="text-sm text-menu-ink-soft">Chargement...</p>
+  } @else if (hasLoadError()) {
+    <p class="text-sm text-menu-error mb-2">Impossible de charger les réglages du ticket.</p>
+    <button type="button" (click)="load()" class="text-sm font-medium text-menu-saffron hover:text-menu-saffron-deep">
+      Réessayer
+    </button>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-sm font-medium text-menu-ink mb-2">Afficher en tête du ticket</legend>
+        <div class="grid grid-cols-2 gap-2">
+          @for (toggle of toggles; track toggle.control) {
+            <label class="flex items-center gap-2 text-sm text-menu-ink cursor-pointer select-none">
+              <input type="checkbox" [formControlName]="toggle.control" class="w-4 h-4 accent-menu-saffron" />
+              {{ toggle.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="ticket-header" class="text-sm font-medium text-menu-ink">Texte d'entête</label>
+        <textarea
+          id="ticket-header"
+          formControlName="header"
+          rows="3"
+          [maxLength]="maxLength"
+          placeholder="NIF, slogan, horaires..."
+          class="p-3 rounded-xl border border-menu-cream-2 text-sm"
+        ></textarea>
+        @if (form.controls.header.hasError('maxLines')) {
+          <p class="text-xs text-menu-error">10 lignes au maximum.</p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="ticket-footer" class="text-sm font-medium text-menu-ink">Bas de page</label>
+        <textarea
+          id="ticket-footer"
+          formControlName="footer"
+          rows="3"
+          [maxLength]="maxLength"
+          class="p-3 rounded-xl border border-menu-cream-2 text-sm"
+        ></textarea>
+        @if (form.controls.footer.hasError('maxLines')) {
+          <p class="text-xs text-menu-error">10 lignes au maximum.</p>
+        }
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-sm font-medium text-menu-ink">Aperçu</span>
+        <div class="flex gap-1" role="group" aria-label="Largeur du papier">
+          @for (size of paperSizes; track size) {
+            <button
+              type="button"
+              (click)="paper.set(size)"
+              [attr.aria-pressed]="paper() === size"
+              class="text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors"
+              [class]="
+                paper() === size
+                  ? 'bg-menu-saffron border-menu-saffron text-white'
+                  : 'border-menu-cream-2 text-menu-ink-soft'
+              "
+            >
+              {{ size }} mm
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-menu-cream-2 py-4 px-2 overflow-x-auto">
+        <div class="bg-white shadow-sm w-fit mx-auto px-3 py-4 font-menu-mono text-[11px] leading-4 text-black">
+          @if (logoUrl(); as url) {
+            <img [src]="url" alt="Logo du restaurant" class="mx-auto mb-2 max-w-24 max-h-24 grayscale" />
+          }
+          <pre class="[font:inherit]" [style.width.ch]="columnCount()">{{ preview() }}</pre>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="isSaving() || form.invalid"
+        class="font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full transition-colors disabled:opacity-60"
+      >
+        {{ isSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+      </button>
+    </form>
+  }
+</div>
