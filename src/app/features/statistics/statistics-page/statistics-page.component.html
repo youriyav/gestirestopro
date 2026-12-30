@@ -1,0 +1,50 @@
+<div class="p-6 lg:p-8 font-menu-body bg-menu-cream min-h-full">
+  <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+    <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Statistiques</h1>
+    <div class="flex items-center gap-3 flex-wrap">
+      <label class="flex items-center gap-2 text-sm text-menu-ink-soft">
+        Du
+        <input
+          type="date"
+          class="border border-menu-cream-2 rounded-lg px-3 py-2 text-sm bg-white text-menu-ink"
+          [value]="filters().from"
+          (change)="onDateChange('from', $any($event.target))"
+        />
+      </label>
+      <label class="flex items-center gap-2 text-sm text-menu-ink-soft">
+        au
+        <input
+          type="date"
+          class="border border-menu-cream-2 rounded-lg px-3 py-2 text-sm bg-white text-menu-ink"
+          [value]="filters().to"
+          (change)="onDateChange('to', $any($event.target))"
+        />
+      </label>
+      <select
+        aria-label="Département"
+        class="border border-menu-cream-2 rounded-lg px-3 py-2 text-sm bg-white text-menu-ink"
+        (change)="updateFilters({ departmentId: $any($event.target).value })"
+      >
+        <option value="">Tous les départements</option>
+        @for (department of departments(); track department.id) {
+          <option [value]="department.id">{{ department.name }}</option>
+        }
+        <option value="none">Sans département</option>
+      </select>
+      <select
+        aria-label="Caissier"
+        class="border border-menu-cream-2 rounded-lg px-3 py-2 text-sm bg-white text-menu-ink"
+        (change)="updateFilters({ cashierId: $any($event.target).value })"
+      >
+        <option value="">Tous les caissiers</option>
+        @for (cashier of cashiers(); track cashier.id) {
+          <option [value]="cashier.id">{{ cashier.first_name }} {{ cashier.last_name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-6">
+    <app-product-sales-table [filters]="filters()" />
+  </div>
+</div>

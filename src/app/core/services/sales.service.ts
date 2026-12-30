@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
 import { PeriodRange } from '@app/shared/helpers/chart-series';
+import { StatisticsFilters } from '@features/statistics/statistics-filters';
 
 export interface SaleItem {
   id: string;
@@ -86,6 +87,20 @@ export class SalesService {
         previousFrom: range.previousFrom.toISOString(),
         previousTo: range.previousTo.toISOString(),
       },
+    });
+  }
+
+  /** Produits vendus, des jours `from` à `to` inclus (fuseau du navigateur). */
+  getProductStatistics(filters: StatisticsFilters): Observable<ApiResponse<ProductSales[]>> {
+    const params: Record<string, string> = {
+      from: new Date(`${filters.from}T00:00:00.000`).toISOString(),
+      to: new Date(`${filters.to}T23:59:59.999`).toISOString(),
+    };
+    if (filters.cashierId) params['cashierId'] = filters.cashierId;
+    if (filters.departmentId) params['departmentId'] = filters.departmentId;
+
+    return this.http.get<ApiResponse<ProductSales[]>>(`${this.API_URL}/statistics/products`, {
+      params,
     });
   }
 

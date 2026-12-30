@@ -69,6 +69,12 @@ export const routes: Routes = [
                 data: { roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.OWNER] },
             },
             {
+                path: 'statistiques',
+                loadComponent: () =>import('@features/statistics/statistics-page/statistics-page.component').then(m => m.StatisticsPageComponent),
+                canActivate: [authGuard, roleGuard],
+                data: { roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.OWNER] },
+            },
+            {
                 path: 'additions',
                 loadComponent: () =>import('@features/additions/additions-page/additions-page.component').then(m => m.AdditionsPageComponent),
                 canActivate: [authGuard, roleGuard],
@@ -147,6 +153,12 @@ export const routes: Routes = [
                         canActivate: [permissionGuard],
                         data: { module: 'bill' },
                         loadComponent: () =>import('@features/sales/sales-page/sales-page.component').then(m => m.SalesPageComponent),
+                    },
+                    {
+                        path: 'statistiques',
+                        canActivate: [permissionGuard],
+                        data: { module: 'bill' },
+                        loadComponent: () =>import('@features/statistics/statistics-page/statistics-page.component').then(m => m.StatisticsPageComponent),
                     },
                     {
                         path: 'additions',

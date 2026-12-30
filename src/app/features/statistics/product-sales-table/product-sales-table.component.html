@@ -1,0 +1,45 @@
+<div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden">
+  <h2 class="px-6 py-4 font-menu-heading text-lg font-bold text-menu-ink">Produits vendus</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
+          <th class="px-6 py-3 font-semibold">Libellé</th>
+          <th class="px-6 py-3 font-semibold text-right">Nombre</th>
+          <th class="px-6 py-3 font-semibold text-right">Montant vendu</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (isLoading()) {
+          <tr><td colspan="3" class="px-6 py-8 text-center text-menu-ink-soft">Chargement...</td></tr>
+        } @else if (error()) {
+          <tr><td colspan="3" class="px-6 py-8 text-center text-menu-ink-soft">{{ error() }}</td></tr>
+        } @else if (products().length === 0) {
+          <tr><td colspan="3" class="px-6 py-8 text-center text-menu-ink-soft">Aucun produit vendu avec ces filtres.</td></tr>
+        } @else {
+          @for (product of products(); track product.menuItemId ?? 'custom:' + product.name) {
+            <tr class="border-t border-menu-cream-2">
+              <td class="px-6 py-4 font-semibold text-menu-ink">
+                {{ product.name }}
+                @if (!product.menuItemId) {
+                  <span class="font-normal text-menu-ink-soft">(hors menu)</span>
+                }
+              </td>
+              <td class="px-6 py-4 font-menu-mono text-menu-ink text-right">{{ product.quantity }}</td>
+              <td class="px-6 py-4 font-menu-mono text-menu-ink text-right">
+                {{ product.amount | number:'1.0-0':'fr' }} F
+              </td>
+            </tr>
+          }
+          <tr class="border-t-2 border-menu-cream-2 bg-menu-cream font-bold text-menu-ink">
+            <td class="px-6 py-4">Total</td>
+            <td class="px-6 py-4 font-menu-mono text-right">{{ totalQuantity() }}</td>
+            <td class="px-6 py-4 font-menu-mono text-right">
+              {{ totalAmount() | number:'1.0-0':'fr' }} F
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -200,6 +200,12 @@ export class SidebarComponent implements OnInit {
       roles: [USER_ROLES.OWNER],
     },
     {
+      label: 'Statistiques',
+      route: '/statistiques',
+      icon: RevenueIcon,
+      roles: [USER_ROLES.OWNER],
+    },
+    {
       label: 'Additions',
       route: '/additions',
       icon: OrdersIcon,

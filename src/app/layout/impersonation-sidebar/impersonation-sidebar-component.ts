@@ -68,6 +68,7 @@ export class ImpersonationSidebarComponent {
       roles: [USER_ROLES.OWNER, USER_ROLES.STOCK_MANAGER],
     },
     { label: 'Ventes', route: '/restaurant-view/ventes', module: 'bill', icon: RevenueIcon },
+    { label: 'Statistiques', route: '/restaurant-view/statistiques', module: 'bill', icon: RevenueIcon },
     { label: 'Additions', route: '/restaurant-view/additions', module: 'bill', icon: OrdersIcon },
     { label: 'Dépenses', route: '/restaurant-view/depenses', module: 'expense', icon: WalletIcon },
     { label: 'Paramètres', route: '/restaurant-view/parametres', icon: SettingsIcon },
