@@ -1,0 +1,102 @@
+<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+  <div class="flex flex-wrap gap-4 text-xs text-menu-ink-soft">
+    @if (series().length > 1) {
+      @for (s of series(); track s.name) {
+        <span class="flex items-center gap-1.5">
+          <span class="inline-block w-5 border-t-2" [style.border-color]="s.color" [style.border-style]="s.dashed ? 'dashed' : 'solid'"></span>
+          {{ s.name }}
+        </span>
+      }
+    }
+  </div>
+  <button type="button" (click)="showTable.set(!showTable())" class="text-xs font-semibold text-menu-saffron-deep hover:underline">
+    {{ showTable() ? 'Voir le graphe' : 'Voir le tableau' }}
+  </button>
+</div>
+
+<div #plot class="relative w-full" [class.hidden]="showTable()">
+  <svg
+    [attr.width]="width()"
+    [attr.height]="height"
+    class="block max-w-full touch-pan-y"
+    role="img"
+    [attr.aria-label]="ariaLabel()"
+    (pointermove)="onMove($event)"
+    (pointerdown)="onMove($event)"
+    (pointerleave)="hovered.set(null)"
+  >
+    @for (tick of ticks(); track tick) {
+      <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="y(tick)" [attr.y2]="y(tick)" stroke="#F3ECDD" />
+      <text [attr.x]="pad.left - 8" [attr.y]="y(tick) + 4" text-anchor="end" font-size="11" fill="#5B5245">
+        {{ tick | number: '1.0-2' : 'fr' }}
+      </text>
+    }
+    @for (label of labels(); track $index) {
+      @if ($index % labelEvery() === 0) {
+        <text [attr.x]="x($index)" [attr.y]="height - 6" text-anchor="middle" font-size="11" fill="#5B5245">{{ label }}</text>
+      }
+    }
+    @if (threshold() !== null) {
+      <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="y(threshold()!)" [attr.y2]="y(threshold()!)" stroke="#B5342E" stroke-dasharray="2 3" />
+      <text [attr.x]="width() - pad.right" [attr.y]="y(threshold()!) - 4" text-anchor="end" font-size="11" fill="#B5342E">Seuil</text>
+    }
+    @if (hovered() !== null) {
+      <line [attr.x1]="x(hovered()!)" [attr.x2]="x(hovered()!)" [attr.y1]="pad.top" [attr.y2]="height - pad.bottom" stroke="#5B5245" stroke-opacity="0.4" />
+    }
+    @for (s of series(); track s.name) {
+      <path [attr.d]="path(s.values)" fill="none" [attr.stroke]="s.color" stroke-width="2" stroke-linejoin="round" [attr.stroke-dasharray]="s.dashed ? '5 4' : null" />
+      @for (i of isolated(s.values); track i) {
+        <circle [attr.cx]="x(i)" [attr.cy]="y(s.values[i]!)" r="4" [attr.fill]="s.color" />
+      }
+      @if (hovered() !== null && s.values[hovered()!] !== null && s.values[hovered()!] !== undefined) {
+        <circle [attr.cx]="x(hovered()!)" [attr.cy]="y(s.values[hovered()!]!)" r="4" [attr.fill]="s.color" stroke="white" stroke-width="2" />
+      }
+    }
+  </svg>
+
+  @if (hovered() !== null) {
+    <div
+      class="pointer-events-none absolute top-0 z-10 rounded-lg border border-menu-cream-2 bg-white px-3 py-2 text-xs shadow-md whitespace-nowrap"
+      [style.left.px]="x(hovered()!) < width() / 2 ? x(hovered()!) + 10 : null"
+      [style.right.px]="x(hovered()!) < width() / 2 ? null : width() - x(hovered()!) + 10"
+    >
+      <p class="font-semibold text-menu-ink">{{ labels()[hovered()!] }}</p>
+      @for (s of series(); track s.name) {
+        <p class="flex items-center gap-1.5 text-menu-ink-soft">
+          <span class="inline-block w-2 h-2 rounded-full" [style.background]="s.color"></span>
+          {{ s.name }} :
+          <span class="font-menu-mono text-menu-ink">
+            {{ s.values[hovered()!] == null ? '—' : (s.values[hovered()!] | number: '1.0-3' : 'fr') }}
+          </span>
+        </p>
+      }
+    </div>
+  }
+</div>
+
+@if (showTable()) {
+  <div class="max-h-56 overflow-auto">
+    <table class="w-full text-xs">
+      <thead>
+        <tr class="text-left text-menu-ink-soft">
+          <th class="py-1 font-semibold"></th>
+          @for (s of series(); track s.name) {
+            <th class="py-1 text-right font-semibold">{{ s.name }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (label of labels(); track $index; let i = $index) {
+          <tr class="border-t border-menu-cream-2">
+            <td class="py-1 text-menu-ink">{{ label }}</td>
+            @for (s of series(); track s.name) {
+              <td class="py-1 text-right font-menu-mono text-menu-ink">
+                {{ s.values[i] == null ? '—' : (s.values[i] | number: '1.0-3' : 'fr') }}
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -70,6 +70,9 @@
                 </td>
                 <td class="px-6 py-4 text-right text-menu-ink-soft">{{ item.alertThreshold }}</td>
                 <td class="px-6 py-4 text-right">
+                  <button type="button" (click)="levelItem.set(item); $event.stopPropagation()" class="mr-3 text-xs font-semibold text-menu-saffron hover:underline">
+                    Évolution
+                  </button>
                   <button type="button" (click)="openEditItem(item); $event.stopPropagation()" class="text-xs font-semibold text-menu-saffron hover:underline">
                     Gérer
                   </button>
@@ -226,3 +229,7 @@
   (confirm)="confirmDelete()"
   (cancel)="cancelDelete()"
 />
+
+@if (levelItem(); as item) {
+  <app-stock-level-modal [item]="item" (closed)="levelItem.set(null)" />
+}

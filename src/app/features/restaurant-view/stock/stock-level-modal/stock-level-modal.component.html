@@ -1,0 +1,36 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" (click)="close()">
+  <div class="bg-white rounded-2xl w-full max-w-2xl p-6 font-menu-body" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <div class="flex items-start justify-between gap-4 mb-4">
+      <div>
+        <h2 class="font-menu-heading text-lg font-bold text-menu-ink">{{ item().name }}</h2>
+        <p class="text-sm text-menu-ink-soft">
+          Stock central : {{ data()?.quantityOnHand ?? item().quantityOnHand }} {{ item().unit }} · seuil
+          {{ item().alertThreshold }}
+        </p>
+      </div>
+      <button type="button" (click)="close()" class="text-menu-ink-soft hover:text-menu-ink text-xl" aria-label="Fermer">✕</button>
+    </div>
+
+    <div class="flex gap-1 mb-3" role="group" aria-label="Durée">
+      @for (range of ranges; track range) {
+        <button
+          type="button"
+          (click)="days.set(range)"
+          [attr.aria-pressed]="days() === range"
+          class="text-xs font-semibold px-3 py-1.5 rounded-full border"
+          [class]="days() === range ? 'bg-menu-saffron border-menu-saffron text-white' : 'border-menu-cream-2 text-menu-ink-soft'"
+        >
+          {{ range }} jours
+        </button>
+      }
+    </div>
+
+    @if (hasError()) {
+      <p class="text-sm text-menu-error">Impossible de charger l'évolution de ce produit.</p>
+    } @else if (!data()) {
+      <p class="text-sm text-menu-ink-soft">Chargement...</p>
+    } @else {
+      <app-line-chart [labels]="labels()" [series]="series()" [threshold]="data()!.alertThreshold || null" ariaLabel="Niveau de stock dans le temps" />
+    }
+  </div>
+</div>

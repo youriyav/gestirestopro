@@ -38,6 +38,13 @@ export interface StockMovement {
   createdAt: string;
 }
 
+export interface StockLevels {
+  unit: string;
+  alertThreshold: number;
+  quantityOnHand: number;
+  movements: { at: string; delta: number }[];
+}
+
 export interface CreateStockItemDto {
   name: string;
   unit: string;
@@ -78,6 +85,12 @@ export class StockItemsService {
 
   findMovements(id: string): Observable<ApiResponse<StockMovement[]>> {
     return this.http.get<ApiResponse<StockMovement[]>>(`${this.API_URL}/${id}/movements`);
+  }
+
+  getLevels(id: string, from: Date): Observable<ApiResponse<StockLevels>> {
+    return this.http.get<ApiResponse<StockLevels>>(`${this.API_URL}/${id}/levels`, {
+      params: { from: from.toISOString() },
+    });
   }
 
   create(dto: CreateStockItemDto): Observable<ApiResponse<StockItem>> {

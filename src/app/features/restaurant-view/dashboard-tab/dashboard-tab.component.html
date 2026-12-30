@@ -7,9 +7,18 @@
     </p>
   </div>
 
-  <!-- CA/Commandes/Panier moyen : réel, calculé depuis les ventes du jour (GET /sales). -->
-  <!-- "Tables servies" : réel, calculé depuis les vraies tables (état ≠ Libre). -->
-  <!-- Dépenses / Revenu net : sorties de caisse du jour (GET /expenses), CA − dépenses. -->
+  <div class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Période">
+    @for (p of periods; track p.value) {
+      <button type="button" (click)="setPeriod(p.value)" [attr.aria-pressed]="period() === p.value"
+        class="text-sm font-semibold px-4 py-2 rounded-full transition-colors"
+        [class]="period() === p.value ? 'bg-menu-saffron text-white' : 'bg-white text-menu-ink-soft border border-menu-cream-2'">
+        {{ p.label }}
+      </button>
+    }
+  </div>
+
+  <!-- CA, commandes, panier moyen, dépenses et revenu net de la période (GET /sales/stats). -->
+  <!-- "Tables servies" : en direct, depuis les tables (état ≠ Libre). -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
     <div class="bg-white rounded-2xl border border-menu-cream-2 p-5 flex items-center gap-4">
       <span class="w-10 h-10 rounded-xl bg-menu-success-bg text-menu-success flex items-center justify-center shrink-0">
@@ -69,7 +78,109 @@
     </div>
   </div>
 
-  <!-- CA du jour par département (Cuisine, Bar…), figé sur chaque ligne de vente. -->
+  <!-- CA dans le temps, comparé à la période précédente. -->
+  <div class="bg-white rounded-2xl border border-menu-cream-2 p-6 mb-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+      <h2 class="font-menu-heading font-bold text-menu-ink">Chiffre d'affaires dans le temps</h2>
+      @if (comparison(); as c) {
+        @if (c.percent !== null) {
+          <p class="text-sm font-semibold" [class]="c.percent >= 0 ? 'text-menu-success' : 'text-menu-error'">
+            {{ c.percent >= 0 ? '▲ +' : '▼ ' }}{{ c.percent }} %
+            <span class="font-normal text-menu-ink-soft">vs {{ periodInfo().previous.toLowerCase() }}, au même moment</span>
+          </p>
+        }
+      }
+    </div>
+    @if (hasSales()) {
+      <app-line-chart [labels]="revenueLabels()" [series]="revenueLines()" ariaLabel="Chiffre d'affaires dans le temps" />
+    } @else {
+      <p class="text-sm text-menu-ink-soft">Aucune vente à comparer sur cette période.</p>
+    }
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 items-start">
+    <!-- Top 10 des plats, et ceux qui ne se vendent pas. -->
+    <div class="bg-white rounded-2xl border border-menu-cream-2 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="font-menu-heading font-bold text-menu-ink">Top 10 des plats</h2>
+        <div class="flex gap-1" role="group" aria-label="Classement par">
+          <button type="button" (click)="topBy.set('quantity')" [attr.aria-pressed]="topBy() === 'quantity'"
+            class="text-xs font-semibold px-3 py-1.5 rounded-full border"
+            [class]="topBy() === 'quantity' ? 'bg-menu-saffron border-menu-saffron text-white' : 'border-menu-cream-2 text-menu-ink-soft'">
+            Quantité
+          </button>
+          <button type="button" (click)="topBy.set('amount')" [attr.aria-pressed]="topBy() === 'amount'"
+            class="text-xs font-semibold px-3 py-1.5 rounded-full border"
+            [class]="topBy() === 'amount' ? 'bg-menu-saffron border-menu-saffron text-white' : 'border-menu-cream-2 text-menu-ink-soft'">
+            Chiffre d'affaires
+          </button>
+        </div>
+      </div>
+      <ul class="flex flex-col gap-2.5">
+        @for (product of topProducts(); track product.menuItemId ?? product.name) {
+          <li [title]="product.name + ' : ' + product.quantity + ' vendus, ' + product.amount + ' F'">
+            <div class="flex justify-between gap-3 text-sm mb-1">
+              <span class="text-menu-ink truncate">{{ product.name }}</span>
+              <span class="font-menu-mono text-menu-ink shrink-0">
+                {{ product.value | number:'1.0-0':'fr' }}{{ topBy() === 'amount' ? ' F' : '' }}
+              </span>
+            </div>
+            <div class="h-2 rounded-r bg-menu-saffron-deep" [style.width.%]="product.width"></div>
+          </li>
+        } @empty {
+          <li class="text-sm text-menu-ink-soft">Aucune vente sur la période.</li>
+        }
+      </ul>
+
+      @if (unsold().length) {
+        <button type="button" (click)="showUnsold.set(!showUnsold())" [attr.aria-expanded]="showUnsold()"
+          class="mt-4 text-sm font-semibold text-menu-saffron-deep hover:underline">
+          {{ showUnsold() ? '▾' : '▸' }} Non vendus depuis 30 jours ({{ unsold().length }})
+        </button>
+        @if (showUnsold()) {
+          <ul class="mt-2 max-h-56 overflow-auto divide-y divide-menu-cream-2">
+            @for (dish of unsold(); track dish.menuItemId) {
+              <li class="flex justify-between gap-3 py-1.5 text-sm">
+                <span class="text-menu-ink">{{ dish.name }}</span>
+                <span class="text-menu-ink-soft">{{ dish.categoryName }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </div>
+
+    <!-- Produits sous le seuil d'alerte ou proches. -->
+    <div class="bg-white rounded-2xl border border-menu-cream-2 p-6">
+      <h2 class="font-menu-heading font-bold text-menu-ink mb-1">Stock à surveiller</h2>
+      <p class="text-xs text-menu-ink-soft mb-4">Quantité / seuil d'alerte. Cliquez un produit pour voir son évolution.</p>
+      <ul class="flex flex-col gap-3 max-h-96 overflow-auto">
+        @for (alert of alerts(); track alert.item.id) {
+          <li>
+            <button type="button" (click)="levelItem.set(alert.item)" class="w-full text-left">
+              <span class="flex justify-between gap-3 text-sm mb-1">
+                <span class="text-menu-ink truncate">{{ alert.item.name }}</span>
+                <span class="font-menu-mono text-menu-ink shrink-0">
+                  {{ alert.item.quantityOnHand }} / {{ alert.item.alertThreshold }} {{ alert.item.unit }}
+                </span>
+              </span>
+              <span class="relative block h-2 rounded-full bg-menu-cream-2">
+                <span class="absolute inset-y-0 left-0 rounded-full" [class]="alert.below ? 'bg-menu-error' : 'bg-menu-trial'" [style.width.%]="alert.width"></span>
+                <span class="absolute -inset-y-0.5 left-2/3 w-0.5 bg-menu-ink"></span>
+              </span>
+              <span class="text-xs font-semibold" [class]="alert.below ? 'text-menu-error' : 'text-menu-trial'">
+                {{ alert.below ? '⚠ Sous le seuil' : 'Proche du seuil' }}
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="text-sm text-menu-ink-soft">Aucun produit proche de son seuil d'alerte.</li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <!-- CA par département (Cuisine, Bar…), figé sur chaque ligne de vente. -->
   @if (caParDepartement().length) {
     <div class="bg-white rounded-2xl border border-menu-cream-2 p-6 mb-6">
       <h2 class="font-menu-heading font-bold text-menu-ink mb-4">Chiffre d'affaires par département</h2>
@@ -195,4 +306,8 @@
       </div>
     }
   </div>
+
+  @if (levelItem(); as item) {
+    <app-stock-level-modal [item]="item" (closed)="levelItem.set(null)" />
+  }
 </div>

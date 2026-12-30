@@ -12,6 +12,7 @@ import {
   STOCK_KIND_TABS,
 } from '@app/core/services/stock-items.service';
 import { ToastService } from '@app/shared/services/toast.service';
+import { StockLevelModalComponent } from './stock-level-modal/stock-level-modal.component';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
 
 interface ItemDialogState {
@@ -31,7 +32,7 @@ const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal, StockLevelModalComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.css',
 })
@@ -45,6 +46,7 @@ export class StockPageComponent implements OnInit {
   readonly visibleItems = computed(() => this.items().filter((item) => item.kind === this.kind()));
 
   itemDialog = signal<ItemDialogState | null>(null);
+  levelItem = signal<StockItem | null>(null);
   itemForm: FormGroup;
   savingItem = signal(false);
 
