@@ -45,6 +45,16 @@ export class TicketCardComponent implements OnInit {
     { control: 'showAddress', label: 'Adresse' },
     { control: 'showPhone', label: 'Téléphone' },
   ] as const;
+  readonly largeToggles = [
+    { control: 'largeName', label: 'Nom du restaurant' },
+    { control: 'largeContact', label: 'Adresse et téléphone' },
+    { control: 'largeHeader', label: "Texte d'entête" },
+    { control: 'largeOrderInfo', label: 'Table et serveur' },
+    { control: 'largeItems', label: 'Articles' },
+    { control: 'largeTotal', label: 'Total' },
+    { control: 'largeFooter', label: 'Bas de page' },
+    { control: 'largePreparation', label: 'Bon de préparation' },
+  ] as const;
   readonly paperSizes: PaperSize[] = ['58', '80'];
 
   readonly form = this.fb.group({
@@ -54,6 +64,14 @@ export class TicketCardComponent implements OnInit {
     showPhone: true,
     header: ['', [Validators.maxLength(MAX_LENGTH), maxLines]],
     footer: ['', [Validators.maxLength(MAX_LENGTH), maxLines]],
+    largeName: false,
+    largeContact: false,
+    largeHeader: false,
+    largeOrderInfo: false,
+    largeItems: false,
+    largeTotal: false,
+    largeFooter: false,
+    largePreparation: false,
   });
 
   isLoading = signal(true);
@@ -86,31 +104,36 @@ export class TicketCardComponent implements OnInit {
     const restaurant = this.restaurant();
     const divider = '-'.repeat(width);
 
-    const header = [
-      ...(settings.showName ? centeredBlock(restaurant.name.toUpperCase(), width) : []),
-      ...(settings.showAddress ? centeredBlock(restaurant.address, width) : []),
-      ...(settings.showPhone ? centeredBlock(restaurant.phone, width) : []),
-      ...centeredBlock(settings.header, width),
-    ];
-    const footer = centeredBlock(settings.footer, width);
+    const block = (text: string, large: boolean) =>
+      centeredBlock(text, width).map((line) => ({ text: line, large }));
+    const lines = (large: boolean, ...texts: string[]) => texts.map((text) => ({ text, large }));
 
-    return [
+    const header = [
+      ...(settings.showName ? block(restaurant.name.toUpperCase(), settings.largeName) : []),
+      ...(settings.showAddress ? block(restaurant.address, settings.largeContact) : []),
+      ...(settings.showPhone ? block(restaurant.phone, settings.largeContact) : []),
+      ...block(settings.header, settings.largeHeader),
+    ];
+    const footer = block(settings.footer, settings.largeFooter);
+
+    const ticket = [
       ...header,
-      ...(header.length ? ['', ''] : []),
-      '01/01/2026 12:30',
-      'Table: 5',
-      'Serveur: Awa',
-      '',
-      divider,
-      columns('Qté Description', 'Montant', width),
-      divider,
-      columns('2 Poulet braisé', '7 000', width),
-      columns('1 Jus de gingembre', '1 000', width),
-      divider,
-      columns('TOTAL A PAYER', '8 000 FCFA', width),
-      divider,
-      ...(footer.length ? ['', '', ...footer] : [center('', width)]),
-    ].join('\n');
+      ...(header.length ? lines(false, '', '') : []),
+      ...lines(false, '01/01/2026 12:30'),
+      ...lines(settings.largeOrderInfo, 'Table: 5', 'Serveur: Awa'),
+      ...lines(false, '', divider, columns('Qté Description', 'Montant', width), divider),
+      ...lines(
+        settings.largeItems,
+        columns('2 Poulet braisé', '7 000', width),
+        columns('1 Jus de gingembre', '1 000', width),
+      ),
+      ...lines(false, divider),
+      ...lines(settings.largeTotal, columns('TOTAL A PAYER', '8 000 FCFA', width)),
+      ...lines(false, divider),
+      ...(footer.length ? [...lines(false, '', ''), ...footer] : lines(false, '')),
+    ];
+    // Une entrée par ligne imprimée (un montant peut passer à la ligne).
+    return ticket.flatMap(({ text, large }) => lines(large, ...text.split('\n')));
   });
 
   ngOnInit(): void {

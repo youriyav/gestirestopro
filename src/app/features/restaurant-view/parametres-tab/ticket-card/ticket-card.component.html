@@ -25,6 +25,18 @@
         </div>
       </fieldset>
 
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-sm font-medium text-menu-ink mb-2">Imprimer en grand</legend>
+        <div class="grid grid-cols-2 gap-2">
+          @for (toggle of largeToggles; track toggle.control) {
+            <label class="flex items-center gap-2 text-sm text-menu-ink cursor-pointer select-none">
+              <input type="checkbox" [formControlName]="toggle.control" class="w-4 h-4 accent-menu-saffron" />
+              {{ toggle.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
       <div class="flex flex-col gap-1.5">
         <label for="ticket-header" class="text-sm font-medium text-menu-ink">Texte d'entête</label>
         <textarea
@@ -80,9 +92,21 @@
           @if (logoUrl(); as url) {
             <img [src]="url" alt="Logo du restaurant" class="mx-auto mb-2 max-w-24 max-h-24 grayscale" />
           }
-          <pre class="[font:inherit]" [style.width.ch]="columnCount()">{{ preview() }}</pre>
+          <div class="[font:inherit]" [style.width.ch]="columnCount()">
+            @for (line of preview(); track $index) {
+              <!-- Double hauteur : le texte est étiré, sa largeur ne change pas. -->
+              <div [class]="line.large ? 'h-8' : 'h-auto'">
+                <pre class="[font:inherit] min-h-4" [class]="line.large ? 'origin-top scale-y-200' : ''">{{ line.text }}</pre>
+              </div>
+            }
+          </div>
         </div>
       </div>
+
+      <p class="text-xs text-menu-ink-soft">
+        En grand, le texte est deux fois plus haut. Sur le terminal Newpos, il est aussi plus large
+        (24 caractères par ligne au lieu de 32).
+      </p>
 
       <button
         type="submit"

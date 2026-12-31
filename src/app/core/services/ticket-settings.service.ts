@@ -12,6 +12,15 @@ export interface TicketSettings {
   showPhone: boolean;
   header: string;
   footer: string;
+  /** Textes imprimés en grand (double hauteur). */
+  largeName: boolean;
+  largeContact: boolean;
+  largeHeader: boolean;
+  largeOrderInfo: boolean;
+  largeItems: boolean;
+  largeTotal: boolean;
+  largeFooter: boolean;
+  largePreparation: boolean;
 }
 
 /** Réglages + informations du restaurant imprimables en tête de ticket. */
