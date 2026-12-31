@@ -103,6 +103,18 @@
     <div class="bg-white rounded-2xl border border-menu-cream-2 p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h2 class="font-menu-heading font-bold text-menu-ink">Top 10 des plats</h2>
+        <div class="flex flex-wrap items-center gap-2">
+        @if (departments().length) {
+          <select aria-label="Département"
+            class="text-xs font-semibold px-3 py-1.5 rounded-full border border-menu-cream-2 bg-white text-menu-ink-soft"
+            (change)="setDepartment($any($event.target).value)">
+            <option value="">Tous les départements</option>
+            @for (department of departments(); track department.id) {
+              <option [value]="department.id">{{ department.name }}</option>
+            }
+            <option value="none">Sans département</option>
+          </select>
+        }
         <div class="flex gap-1" role="group" aria-label="Classement par">
           <button type="button" (click)="topBy.set('quantity')" [attr.aria-pressed]="topBy() === 'quantity'"
             class="text-xs font-semibold px-3 py-1.5 rounded-full border"
@@ -114,6 +126,7 @@
             [class]="topBy() === 'amount' ? 'bg-menu-saffron border-menu-saffron text-white' : 'border-menu-cream-2 text-menu-ink-soft'">
             Chiffre d'affaires
           </button>
+        </div>
         </div>
       </div>
       <ul class="flex flex-col gap-2.5">

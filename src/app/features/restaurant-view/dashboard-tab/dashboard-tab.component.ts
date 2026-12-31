@@ -2,7 +2,13 @@ import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { AuthService } from '@app/core/services/auth.service';
 import { TablesService, RestaurantTable, AssignedStaff } from '@app/core/services/tables.service';
-import { SalesService, SalesStats, SalesAnalytics } from '@app/core/services/sales.service';
+import {
+  SalesService,
+  SalesStats,
+  SalesAnalytics,
+  ProductSales,
+} from '@app/core/services/sales.service';
+import { DepartmentsService, Department } from '@app/core/services/departments.service';
 import { StockItem, StockItemsService } from '@app/core/services/stock-items.service';
 import {
   ChartPeriod,
@@ -26,6 +32,13 @@ const PERIODS: { value: ChartPeriod; label: string; current: string; previous: s
   { value: 'week', label: 'Cette semaine', current: 'Cette semaine', previous: 'Semaine passée' },
   { value: 'month', label: 'Ce mois', current: 'Ce mois', previous: 'Mois passé' },
 ];
+
+/** Jour local au format AAAA-MM-JJ. */
+function isoDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 /**
  * Chiffres et graphes sur la période choisie (GET /sales/stats et
@@ -53,11 +66,14 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
   private readonly tablesService = inject(TablesService);
   private readonly salesService = inject(SalesService);
   private readonly stockItemsService = inject(StockItemsService);
+  private readonly departmentsService = inject(DepartmentsService);
 
   private pollingId?: ReturnType<typeof setInterval>;
   private ticks = 0;
   // Une réponse demandée pour une autre période est ignorée.
   private requestId = 0;
+  // Idem pour le top 10, qui change aussi avec le département.
+  private topRequestId = 0;
 
   readonly TABLE_ETAT = TABLE_ETAT;
 
@@ -71,6 +87,10 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
   private stockItems = signal<StockItem[]>([]);
   topBy = signal<'quantity' | 'amount'>('quantity');
   showUnsold = signal(false);
+  departments = signal<Department[]>([]);
+  // '' : tous ; 'none' : ventes sans département.
+  departmentId = signal('');
+  private products = signal<ProductSales[]>([]);
   levelItem = signal<StockItem | null>(null);
   statusFilter = signal<TABLE_ETAT | null>(null);
 
@@ -124,7 +144,7 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
 
   readonly topProducts = computed(() => {
     const key = this.topBy();
-    const top = [...(this.analytics()?.products ?? [])]
+    const top = [...this.products()]
       .sort((a, b) => b[key] - a[key])
       .slice(0, 10);
     const max = top[0]?.[key] || 1;
@@ -153,6 +173,9 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
     this.loadTables();
     this.loadFigures();
     this.loadCharts();
+    this.departmentsService.findAll().subscribe({
+      next: (response) => this.departments.set(response.data ?? []),
+    });
     // Tables et ventes changent pendant le service : tables toutes les 5 s,
     // chiffres toutes les 15 s, graphes toutes les minutes.
     this.pollingId = setInterval(() => {
@@ -173,8 +196,15 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
     this.period.set(period);
     this.stats.set(null);
     this.analytics.set(null);
+    this.products.set([]);
     this.loadFigures();
     this.loadCharts();
+  }
+
+  setDepartment(departmentId: string): void {
+    this.departmentId.set(departmentId);
+    this.products.set([]);
+    this.loadTopProducts();
   }
 
   private loadTables(): void {
@@ -192,7 +222,25 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loadTopProducts(): void {
+    const requestId = ++this.topRequestId;
+    const { from, to } = periodRange(this.period(), new Date());
+    this.salesService
+      .getProductStatistics({
+        from: isoDay(from),
+        to: isoDay(to),
+        departmentId: this.departmentId(),
+        cashierId: '',
+      })
+      .subscribe({
+        next: (response) => {
+          if (requestId === this.topRequestId) this.products.set(response.data ?? []);
+        },
+      });
+  }
+
   private loadCharts(): void {
+    this.loadTopProducts();
     const requestId = this.requestId;
     const now = new Date();
     this.salesService.getAnalytics(periodRange(this.period(), now)).subscribe({
