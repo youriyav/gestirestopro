@@ -43,11 +43,11 @@
             @for (item of visibleItems(); track item.id) {
               <tr class="border-t border-menu-cream-2">
                 <td class="px-6 py-3 text-menu-ink font-semibold">{{ item.name }} <span class="font-normal text-menu-ink-soft">({{ item.unit }}{{ item.containerVolumeCl ? ' de ' + item.containerVolumeCl + ' cl' : '' }})</span></td>
-                <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(item.quantityOnHand, item.containerVolumeCl) }}</td>
+                <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(item.quantityOnHand, item.containerVolumeCl, item.servingMeasure) }}</td>
                 <td class="px-6 py-3 text-right">
                   @if (item.containerVolumeCl; as volume) {
                     <div class="flex justify-end">
-                      <app-bottle-input [volumeCl]="volume" [value]="counts()[item.id] ?? null" [label]="'Quantité comptée : ' + item.name" (valueChange)="setCountValue(item.id, $event)" />
+                      <app-bottle-input [volumeCl]="volume" [measure]="item.servingMeasure" [value]="counts()[item.id] ?? null" [label]="'Quantité comptée : ' + item.name" (valueChange)="setCountValue(item.id, $event)" />
                     </div>
                   } @else {
                     <input
@@ -70,7 +70,7 @@
                   @if (differenceOf(item) === null) {
                     —
                   } @else {
-                    {{ (differenceOf(item)! > 0 ? '+' : '') + format(differenceOf(item)!, item.containerVolumeCl) }}
+                    {{ (differenceOf(item)! > 0 ? '+' : '') + format(differenceOf(item)!, item.containerVolumeCl, item.servingMeasure) }}
                   }
                 </td>
               </tr>
@@ -128,9 +128,9 @@
                   @for (line of count.lines; track line.stockItemId) {
                     <tr class="border-t border-menu-cream-2">
                       <td class="py-2 text-menu-ink">{{ line.stockItem?.name }} ({{ line.stockItem?.unit }})</td>
-                      <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink-soft">{{ format(line.theoreticalQuantity, line.stockItem?.containerVolumeCl) }}</td>
-                      <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(line.countedQuantity, line.stockItem?.containerVolumeCl) }}</td>
-                      <td class="py-2 text-right font-menu-mono tabular-nums" [class.text-menu-error]="line.difference < 0">{{ format(line.difference, line.stockItem?.containerVolumeCl) }}</td>
+                      <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink-soft">{{ format(line.theoreticalQuantity, line.stockItem?.containerVolumeCl, line.stockItem?.servingMeasure) }}</td>
+                      <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(line.countedQuantity, line.stockItem?.containerVolumeCl, line.stockItem?.servingMeasure) }}</td>
+                      <td class="py-2 text-right font-menu-mono tabular-nums" [class.text-menu-error]="line.difference < 0">{{ format(line.difference, line.stockItem?.containerVolumeCl, line.stockItem?.servingMeasure) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -154,7 +154,7 @@
         <ul class="text-sm text-menu-ink flex flex-col gap-1">
           @for (line of differences(); track line.item.id) {
             <li>
-              {{ line.item.name }} : {{ format(line.item.quantityOnHand, line.item.containerVolumeCl) }} → {{ format(line.counted, line.item.containerVolumeCl) }} {{ line.item.containerVolumeCl ? '' : line.item.unit }}
+              {{ line.item.name }} : {{ format(line.item.quantityOnHand, line.item.containerVolumeCl, line.item.servingMeasure) }} → {{ format(line.counted, line.item.containerVolumeCl, line.item.servingMeasure) }} {{ line.item.containerVolumeCl ? '' : line.item.unit }}
             </li>
           }
         </ul>

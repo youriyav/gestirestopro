@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
+import { BottleMeasure } from '@app/core/services/serving-measures.service';
 
 export type StockMovementType = 'vente' | 'reception' | 'perte' | 'ajustement' | 'attribution' | 'retour';
 
@@ -24,6 +25,11 @@ export interface StockItem {
   costPerUnit?: number | null;
   /** Contenance d'une bouteille : le produit est compté en bouteilles. */
   containerVolumeCl?: number | null;
+  servingMeasureId?: string | null;
+  /** Mesures que donne une bouteille, telle que saisie. */
+  servingsPerBottle?: number | null;
+  /** Mesure dans laquelle la bouteille se saisit et s'affiche ; absente = cl. */
+  servingMeasure?: BottleMeasure | null;
   belowThreshold?: boolean;
 }
 
@@ -43,6 +49,7 @@ export interface StockMovement {
 export interface StockLevels {
   unit: string;
   containerVolumeCl?: number | null;
+  servingMeasure?: BottleMeasure | null;
   alertThreshold: number;
   quantityOnHand: number;
   movements: { at: string; delta: number }[];
@@ -55,6 +62,8 @@ export interface CreateStockItemDto {
   alertThreshold?: number;
   costPerUnit?: number;
   containerVolumeCl?: number | null;
+  servingMeasureId?: string | null;
+  servingsPerBottle?: number | null;
 }
 
 export interface UpdateStockItemDto {
@@ -64,6 +73,8 @@ export interface UpdateStockItemDto {
   alertThreshold?: number;
   costPerUnit?: number;
   containerVolumeCl?: number | null;
+  servingMeasureId?: string | null;
+  servingsPerBottle?: number | null;
 }
 
 export interface CreateStockMovementDto {

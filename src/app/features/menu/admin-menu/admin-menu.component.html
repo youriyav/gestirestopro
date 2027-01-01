@@ -492,7 +492,7 @@
                   [class]="!itemForm.value.stockServingCl ? 'bg-menu-saffron text-white' : 'bg-menu-cream-2 text-menu-ink'">
                   Bouteille entière
                 </button>
-                @for (preset of servingPresets; track preset.cl) {
+                @for (preset of servingPresets(); track preset.id) {
                   <button type="button" (click)="setServing(preset.cl)" [attr.aria-pressed]="itemForm.value.stockServingCl === preset.cl"
                     class="text-sm font-semibold px-3 py-2 rounded-full"
                     [class]="itemForm.value.stockServingCl === preset.cl ? 'bg-menu-saffron text-white' : 'bg-menu-cream-2 text-menu-ink'">

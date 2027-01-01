@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
+import { BottleMeasure } from '@app/core/services/serving-measures.service';
 
 export interface Cashier {
   id: string;
@@ -18,6 +19,7 @@ export interface CashierBalance {
   name: string;
   unit: string;
   containerVolumeCl?: number | null;
+  servingMeasure?: BottleMeasure | null;
   /** Restante : solde actuel. */
   quantity: number;
   costPerUnit: number | null;
@@ -35,7 +37,7 @@ export interface CashierStockMovement {
   id: string;
   cashierId: string;
   stockItemId: string;
-  stockItem?: { name: string; unit: string; containerVolumeCl?: number | null };
+  stockItem?: { name: string; unit: string; containerVolumeCl?: number | null; servingMeasure?: BottleMeasure | null };
   type: CashierMovementType;
   quantity: number;
   reason?: string | null;

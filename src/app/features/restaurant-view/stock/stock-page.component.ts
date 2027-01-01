@@ -11,6 +11,7 @@ import {
   StockItemKind,
   STOCK_KIND_TABS,
 } from '@app/core/services/stock-items.service';
+import { ServingMeasure, ServingMeasuresService } from '@app/core/services/serving-measures.service';
 import { formatStockQuantity } from '@app/shared/helpers/units';
 import { BottleInputComponent } from '@app/components/ui/bottle-input/bottle-input.component';
 import { ToastService } from '@app/shared/services/toast.service';
@@ -58,6 +59,8 @@ export class StockPageComponent implements OnInit {
   movements = signal<StockMovement[]>([]);
   loadingMovements = signal(false);
 
+  measures = signal<ServingMeasure[]>([]);
+
   readonly movementTypeLabels = MOVEMENT_TYPE_LABELS;
   readonly format = formatStockQuantity;
   readonly lowStockCount = computed(() => this.items().filter((item) => item.belowThreshold).length);
@@ -66,6 +69,7 @@ export class StockPageComponent implements OnInit {
     private fb: FormBuilder,
     private stockItemsService: StockItemsService,
     private toastService: ToastService,
+    private servingMeasuresService: ServingMeasuresService,
   ) {
     this.itemForm = this.fb.group({
       name: ['', [Validators.required]],
@@ -74,6 +78,8 @@ export class StockPageComponent implements OnInit {
       alertThreshold: [0, [Validators.required, Validators.min(0)]],
       costPerUnit: [null],
       containerVolumeCl: [null, [Validators.min(1)]],
+      servingMeasureId: [null],
+      servingsPerBottle: [null, [Validators.min(0.5)]],
     });
 
     this.movementForm = this.fb.group({
@@ -85,6 +91,10 @@ export class StockPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadAll();
+    this.servingMeasuresService.findAll().subscribe({
+      next: (response) => this.measures.set(response.data ?? []),
+      error: () => this.toastService.error('Impossible de charger les mesures de détail.'),
+    });
   }
 
   private loadAll(): void {
@@ -100,8 +110,23 @@ export class StockPageComponent implements OnInit {
 
   // ----- Item dialog -----
 
+  /** Nom de la mesure choisie dans la fiche, sinon null. */
+  chosenMeasure(): ServingMeasure | null {
+    const id = this.itemForm.value.servingMeasureId;
+    return this.measures().find((measure) => measure.id === id) ?? null;
+  }
+
+  /** Proposition à ajuster (70 cl ÷ 4 cl = 17,5, la bouteille en donne 18). */
+  prefillServings(): void {
+    const volume = this.itemForm.value.containerVolumeCl;
+    const measure = this.chosenMeasure();
+    this.itemForm.patchValue({
+      servingsPerBottle: volume && measure ? Math.round((volume / measure.volumeCl) * 100) / 100 : null,
+    });
+  }
+
   openCreateItem(): void {
-    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null, containerVolumeCl: null });
+    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null, containerVolumeCl: null, servingMeasureId: null, servingsPerBottle: null });
     this.movements.set([]);
     this.itemDialog.set({ mode: 'create', item: null });
   }
@@ -114,6 +139,8 @@ export class StockPageComponent implements OnInit {
       alertThreshold: item.alertThreshold,
       costPerUnit: item.costPerUnit ?? null,
       containerVolumeCl: item.containerVolumeCl ?? null,
+      servingMeasureId: item.servingMeasureId ?? null,
+      servingsPerBottle: item.servingsPerBottle ?? item.servingMeasure?.perBottle ?? null,
     });
     this.movementForm.reset({ type: 'reception', quantity: null, reason: '' });
     this.itemDialog.set({ mode: 'edit', item });
@@ -163,7 +190,9 @@ export class StockPageComponent implements OnInit {
     const dialog = this.itemDialog();
     const raw = this.itemForm.value;
     const containerVolumeCl = raw.kind === 'finished' ? raw.containerVolumeCl || null : null;
-    const value = { ...raw, containerVolumeCl };
+    const servingMeasureId = containerVolumeCl ? raw.servingMeasureId : null;
+    const servingsPerBottle = servingMeasureId ? raw.servingsPerBottle || null : null;
+    const value = { ...raw, containerVolumeCl, servingMeasureId, servingsPerBottle };
     this.savingItem.set(true);
 
     const request = dialog?.mode === 'edit' && dialog.item

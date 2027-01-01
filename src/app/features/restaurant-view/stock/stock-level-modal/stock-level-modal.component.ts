@@ -25,14 +25,21 @@ export class StockLevelModalComponent {
 
   private levels = computed(() => {
     const data = this.data();
-    return data
-      ? dailyLevels(this.days(), data.quantityOnHand, data.movements, new Date())
-      : { labels: [], values: [] };
+    if (!data) return { labels: [], values: [] };
+    const levels = dailyLevels(this.days(), data.quantityOnHand, data.movements, new Date());
+    return { ...levels, values: levels.values.map((value) => this.inUnit(value)) };
   });
+  threshold = computed(() => this.inUnit(this.data()?.alertThreshold ?? 0) || null);
   labels = computed(() => this.levels().labels);
   series = computed<LineSeries[]>(() => [
-    { name: `Niveau (${this.data()?.unit ?? ''})`, values: this.levels().values, color: '#A63B12' },
+    { name: `Niveau (${this.item().servingMeasure?.name ?? this.data()?.unit ?? ''})`, values: this.levels().values, color: '#A63B12' },
   ]);
+
+  /** Le graphique se lit dans la même mesure que le stock (bouteilles → shots). */
+  private inUnit(quantity: number): number {
+    const perBottle = this.item().servingMeasure?.perBottle;
+    return perBottle ? Math.round(quantity * perBottle * 100) / 100 : quantity;
+  }
 
   private requestId = 0;
 

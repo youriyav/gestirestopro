@@ -8,12 +8,13 @@ import { ToastService } from '@app/shared/services/toast.service';
 import { USER_ROLES } from '@app/shared/enums';
 import { EyeIcon } from '@app/components/ui/icons/eye/eye.icon';
 import { DepartmentsCardComponent } from './departments-card/departments-card.component';
+import { ServingMeasuresCardComponent } from './serving-measures-card/serving-measures-card.component';
 import { TicketCardComponent } from './ticket-card/ticket-card.component';
 
 @Component({
   selector: 'app-parametres-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EyeIcon, DepartmentsCardComponent, TicketCardComponent],
+  imports: [CommonModule, ReactiveFormsModule, EyeIcon, DepartmentsCardComponent, ServingMeasuresCardComponent, TicketCardComponent],
   templateUrl: './parametres-tab.component.html',
 })
 export class ParametresTabComponent implements OnInit {

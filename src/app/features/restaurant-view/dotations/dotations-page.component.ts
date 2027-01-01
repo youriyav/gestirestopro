@@ -63,14 +63,19 @@ export class DotationsPageComponent implements OnInit {
     this.allocationMode() === 'return'
       ? this.balances()
           .filter((b) => b.quantity > quantityTolerance(b.containerVolumeCl))
-          .map((b) => ({ id: b.stockItemId, name: b.name, unit: b.unit, containerVolumeCl: b.containerVolumeCl }))
-      : this.items().map((i) => ({ id: i.id, name: i.name, unit: i.unit, containerVolumeCl: i.containerVolumeCl })),
+          .map((b) => ({ id: b.stockItemId, name: b.name, unit: b.unit, containerVolumeCl: b.containerVolumeCl, servingMeasure: b.servingMeasure }))
+      : this.items().map((i) => ({ id: i.id, name: i.name, unit: i.unit, containerVolumeCl: i.containerVolumeCl, servingMeasure: i.servingMeasure })),
   );
 
   /** Contenance du produit choisi dans le formulaire (bouteilles + cl), sinon null. */
   allocationVolume(): number | null {
     const id = this.allocationForm.value.stockItemId;
     return this.allocationOptions().find((option) => option.id === id)?.containerVolumeCl ?? null;
+  }
+
+  allocationMeasure() {
+    const id = this.allocationForm.value.stockItemId;
+    return this.allocationOptions().find((option) => option.id === id)?.servingMeasure ?? null;
   }
 
   /** Vendu au-delà de la dotation (les résidus d'arrondi des doses ne comptent pas). */

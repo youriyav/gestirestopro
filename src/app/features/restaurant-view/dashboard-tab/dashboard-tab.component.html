@@ -174,7 +174,7 @@
               <span class="flex justify-between gap-3 text-sm mb-1">
                 <span class="text-menu-ink truncate">{{ alert.item.name }}</span>
                 <span class="font-menu-mono text-menu-ink shrink-0">
-                  {{ format(alert.item.quantityOnHand, alert.item.containerVolumeCl) }} / {{ format(alert.item.alertThreshold, alert.item.containerVolumeCl) }}
+                  {{ format(alert.item.quantityOnHand, alert.item.containerVolumeCl, alert.item.servingMeasure) }} / {{ format(alert.item.alertThreshold, alert.item.containerVolumeCl, alert.item.servingMeasure) }}
                   {{ alert.item.containerVolumeCl ? '' : alert.item.unit }}
                 </span>
               </span>

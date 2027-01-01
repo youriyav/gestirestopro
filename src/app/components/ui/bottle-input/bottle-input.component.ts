@@ -1,7 +1,7 @@
 import { Component, effect, input, output, untracked } from '@angular/core';
-import { fromBottles, splitBottles } from '@app/shared/helpers/units';
+import { fromBottles, fromMeasures, Measure, splitBottles, splitMeasures } from '@app/shared/helpers/units';
 
-/** Saisie « bouteilles pleines + cl restants » ; la valeur est en bouteilles (décimales). */
+/** Saisie « bouteilles pleines + reste » (en cl, ou dans la mesure de la bouteille) ; la valeur est en bouteilles (décimales). */
 @Component({
   selector: 'app-bottle-input',
   standalone: true,
@@ -10,20 +10,21 @@ import { fromBottles, splitBottles } from '@app/shared/helpers/units';
       <input type="number" min="0" step="1" [value]="bottles" (input)="onBottles($any($event.target).value)"
         class="w-20 p-2.5 rounded-xl border border-menu-cream-2 text-right font-menu-mono" [attr.aria-label]="label() + ' : bouteilles'" />
       <span class="text-xs text-menu-ink-soft">bt</span>
-      <input type="number" min="0" step="any" [value]="cl" (input)="onCl($any($event.target).value)"
-        class="w-20 p-2.5 rounded-xl border border-menu-cream-2 text-right font-menu-mono" [attr.aria-label]="label() + ' : cl'" />
-      <span class="text-xs text-menu-ink-soft">cl</span>
+      <input type="number" min="0" step="any" [value]="rest" (input)="onRest($any($event.target).value)"
+        class="w-20 p-2.5 rounded-xl border border-menu-cream-2 text-right font-menu-mono" [attr.aria-label]="label() + ' : ' + restUnit()" />
+      <span class="text-xs text-menu-ink-soft">{{ restUnit() }}</span>
     </div>
   `,
 })
 export class BottleInputComponent {
   volumeCl = input.required<number>();
+  measure = input<Measure | null | undefined>(null);
   value = input<number | null>(null);
   label = input('Quantité');
   valueChange = output<number | null>();
 
   bottles = '';
-  cl = '';
+  rest = '';
   /** Dernière valeur émise : la recevoir en retour ne doit pas réécrire la saisie. */
   private emitted: number | null = null;
 
@@ -31,19 +32,37 @@ export class BottleInputComponent {
     effect(() => {
       const value = this.value();
       const volume = this.volumeCl();
+      const measure = this.measure();
       untracked(() => {
-        if (value === this.emitted && (this.bottles || this.cl)) return;
+        // Autre bouteille ou autre mesure : la saisie affichée ne vaut plus.
+        const unit = `${volume}/${measure?.perBottle ?? ''}`;
+        const sameUnit = unit === this.unit;
+        this.unit = unit;
+        if (sameUnit && value === this.emitted && (this.bottles || this.rest)) return;
         this.emitted = value;
         if (value === null) {
           this.bottles = '';
-          this.cl = '';
+          this.rest = '';
           return;
         }
-        const parts = splitBottles(Math.max(0, value), volume);
-        this.bottles = String(parts.bottles);
-        this.cl = String(parts.cl);
+        const positive = Math.max(0, value);
+        if (measure) {
+          const parts = splitMeasures(positive, measure.perBottle);
+          this.bottles = String(parts.bottles);
+          this.rest = String(parts.rest);
+        } else {
+          const parts = splitBottles(positive, volume);
+          this.bottles = String(parts.bottles);
+          this.rest = String(parts.cl);
+        }
       });
     });
+  }
+
+  private unit = '';
+
+  restUnit(): string {
+    return this.measure()?.name ?? 'cl';
   }
 
   onBottles(raw: string): void {
@@ -51,17 +70,22 @@ export class BottleInputComponent {
     this.emit();
   }
 
-  onCl(raw: string): void {
-    this.cl = raw;
+  onRest(raw: string): void {
+    this.rest = raw;
     this.emit();
   }
 
   private emit(): void {
-    const empty = !this.bottles.trim() && !this.cl.trim();
+    const empty = !this.bottles.trim() && !this.rest.trim();
     const bottles = Number(this.bottles || 0);
-    const cl = Number(this.cl || 0);
-    const valid = !empty && bottles >= 0 && cl >= 0 && Number.isFinite(bottles + cl);
-    this.emitted = valid ? fromBottles(bottles, cl, this.volumeCl()) : null;
+    const rest = Number(this.rest || 0);
+    const valid = !empty && bottles >= 0 && rest >= 0 && Number.isFinite(bottles + rest);
+    const measure = this.measure();
+    this.emitted = !valid
+      ? null
+      : measure
+        ? fromMeasures(bottles, rest, measure.perBottle)
+        : fromBottles(bottles, rest, this.volumeCl());
     this.valueChange.emit(this.emitted);
   }
 }

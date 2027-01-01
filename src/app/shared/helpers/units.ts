@@ -15,6 +15,25 @@ export function recipeUnitsForItem(item: { unit: string; containerVolumeCl?: num
   return item.containerVolumeCl ? ['cl', 'ml', 'L'] : recipeUnitsFor(item.unit);
 }
 
+/** Mesure de détail d'une bouteille ; absente = cl. */
+export interface Measure {
+  name: string;
+  perBottle: number;
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** Bouteilles pleines et mesures restantes d'une quantité comptée en bouteilles. */
+export function splitMeasures(quantity: number, perBottle: number): { bottles: number; rest: number } {
+  const total = round2(Math.abs(quantity) * perBottle);
+  const bottles = Math.floor(total / perBottle + 1e-9);
+  return { bottles, rest: round2(total - bottles * perBottle) };
+}
+
+export function fromMeasures(bottles: number, rest: number, perBottle: number): number {
+  return Math.round((bottles + rest / perBottle) * 1e6) / 1e6;
+}
+
 /** Bouteilles pleines et cl restants d'une quantité comptée en bouteilles. */
 export function splitBottles(quantity: number, volumeCl: number): { bottles: number; cl: number } {
   const totalCl = Math.round(Math.abs(quantity) * volumeCl * 10) / 10;
@@ -27,11 +46,13 @@ export function fromBottles(bottles: number, cl: number, volumeCl: number): numb
 }
 
 /**
- * « 3 bt + 45 cl » pour un produit à contenance ; sinon le nombre (3 décimales
+ * « 3 bt + 45 cl » (ou « 59 Shot » avec une mesure) pour un produit à contenance ; sinon le nombre (3 décimales
  * au plus), à faire suivre de l'unité du produit.
  */
-export function formatStockQuantity(quantity: number, volumeCl?: number | null): string {
+export function formatStockQuantity(quantity: number, volumeCl?: number | null, measure?: Measure | null): string {
   if (!volumeCl) return String(Math.round(quantity * 1000) / 1000);
+  // Bouteille détaillée : tout se compte en mesures (« 17 Shot »).
+  if (measure) return `${round2(quantity * measure.perBottle)} ${measure.name}`;
   const { bottles, cl } = splitBottles(quantity, volumeCl);
   const sign = quantity < 0 && (bottles > 0 || cl > 0) ? '-' : '';
   if (cl === 0) return `${sign}${bottles} bt`;

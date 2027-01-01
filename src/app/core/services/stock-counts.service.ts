@@ -3,10 +3,11 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
+import { BottleMeasure } from '@app/core/services/serving-measures.service';
 
 export interface StockCountLine {
   stockItemId: string;
-  stockItem?: { name: string; unit: string; containerVolumeCl?: number | null } | null;
+  stockItem?: { name: string; unit: string; containerVolumeCl?: number | null; servingMeasure?: BottleMeasure | null } | null;
   theoreticalQuantity: number;
   countedQuantity: number;
   /** compté − théorique : négatif = manque. */

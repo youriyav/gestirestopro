@@ -26,6 +26,7 @@ import {
   MenuItem,
   UpdateMenuItemDto,
 } from '@app/core/services/menu-items.service';
+import { ServingMeasure, ServingMeasuresService } from '@app/core/services/serving-measures.service';
 import { StockItemsService, StockItem } from '@app/core/services/stock-items.service';
 import { DepartmentsService, Department } from '@app/core/services/departments.service';
 import { MenusService, Menu, MenuEntry, MenuEntryInput, ResolvedMenu } from '@app/core/services/menus.service';
@@ -131,6 +132,7 @@ export class AdminMenuComponent implements OnInit {
   categories = signal<MenuCategory[]>([]);
   items = signal<MenuItem[]>([]);
   stockItems = signal<StockItem[]>([]);
+  servingMeasures = signal<ServingMeasure[]>([]);
   // Cuisine, Bar… (gérés dans Paramètres).
   departments = signal<Department[]>([]);
   loading = signal(true);
@@ -268,6 +270,7 @@ export class AdminMenuComponent implements OnInit {
     private menuCategoriesService: MenuCategoriesService,
     private menuItemsService: MenuItemsService,
     private stockItemsService: StockItemsService,
+    private servingMeasuresService: ServingMeasuresService,
     private departmentsService: DepartmentsService,
     private menusService: MenusService,
     private toastService: ToastService,
@@ -321,6 +324,11 @@ export class AdminMenuComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Sans les mesures, la dose reste saisissable en cl.
+    this.servingMeasuresService.findAll().subscribe({
+      next: (response) => this.servingMeasures.set(response.data ?? []),
+      error: () => {},
+    });
     this.loadAll();
   }
 
@@ -843,17 +851,36 @@ export class AdminMenuComponent implements OnInit {
 
   // ----- Dish dialog -----
 
-  /** Formats proposés pour une bouteille ; toute autre dose se saisit en cl. */
-  readonly servingPresets = [
-    { cl: 2, label: 'Baby 2 cl' },
-    { cl: 4, label: 'Verre 4 cl' },
-    { cl: 12.5, label: 'Verre de vin 12,5 cl' },
-  ];
+  /**
+   * « 1 » et « 2 » mesures de la bouteille choisie (sa fraction exacte), puis les
+   * autres mesures du restaurant en cl ; toute autre dose se saisit en cl.
+   */
+  servingPresets(): { id: string; cl: number; label: string }[] {
+    const item = this.selectedStockItem();
+    const own = item?.servingMeasure;
+    const volume = item?.containerVolumeCl;
+    const ownPresets =
+      own && volume
+        ? [1, 2].map((count) => ({
+            id: `${own.id}-${count}`,
+            cl: Math.round(((count * volume) / own.perBottle) * 100) / 100,
+            label: `${count} ${own.name}`,
+          }))
+        : [];
+    const others = this.servingMeasures()
+      .filter((m) => m.id !== own?.id)
+      .map((m) => ({ id: m.id, cl: m.volumeCl, label: `${m.name} ${m.volumeCl.toLocaleString('fr-FR')} cl` }));
+    return [...ownPresets, ...others];
+  }
+
+  private selectedStockItem(): StockItem | undefined {
+    const id = this.itemForm.value.stockItemId;
+    return this.stockItems().find((item) => item.id === id);
+  }
 
   /** Contenance du produit choisi, s'il s'agit d'une bouteille. */
   selectedBottleVolume(): number | null {
-    const id = this.itemForm.value.stockItemId;
-    return this.stockItems().find((item) => item.id === id)?.containerVolumeCl ?? null;
+    return this.selectedStockItem()?.containerVolumeCl ?? null;
   }
 
   setServing(cl: number | null): void {

@@ -71,9 +71,9 @@
                   [class.text-menu-error]="item.quantityOnHand < 0"
                   [class.text-menu-ink]="!item.belowThreshold && item.quantityOnHand >= 0"
                 >
-                  {{ format(item.quantityOnHand, item.containerVolumeCl) }}
+                  {{ format(item.quantityOnHand, item.containerVolumeCl, item.servingMeasure) }}
                 </td>
-                <td class="px-6 py-4 text-right text-menu-ink-soft">{{ format(item.alertThreshold, item.containerVolumeCl) }}</td>
+                <td class="px-6 py-4 text-right text-menu-ink-soft">{{ format(item.alertThreshold, item.containerVolumeCl, item.servingMeasure) }}</td>
                 <td class="px-6 py-4 text-right">
                   <button type="button" (click)="levelItem.set(item); $event.stopPropagation()" class="mr-3 text-xs font-semibold text-menu-saffron hover:underline">
                     Évolution
@@ -129,7 +129,7 @@
             <input formControlName="unit" class="p-3 rounded-xl border border-menu-cream-2" placeholder="kg" />
           </div>
           <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-menu-ink">Seuil d'alerte</label>
+            <label class="text-sm font-medium text-menu-ink">Seuil d'alerte{{ itemForm.value.containerVolumeCl ? ' (en bouteilles)' : '' }}</label>
             <input type="number" min="0" step="0.001" formControlName="alertThreshold" class="p-3 rounded-xl border border-menu-cream-2" placeholder="5" />
           </div>
           <div class="flex flex-col gap-1.5">
@@ -141,9 +141,29 @@
               <label class="text-sm font-medium text-menu-ink">Contenance d'une bouteille en cl (whisky, vin)</label>
               <input type="number" min="1" step="any" formControlName="containerVolumeCl" class="p-3 rounded-xl border border-menu-cream-2" placeholder="70" />
               <span class="text-xs text-menu-ink-soft">
-                Renseignée, le produit se compte en bouteilles et peut se vendre au baby ou au verre. Laissez vide sinon.
+                Renseignée, le produit se compte en bouteilles et peut se vendre au détail. Laissez vide sinon.
               </span>
             </div>
+            @if (itemForm.value.containerVolumeCl) {
+              <div class="flex flex-col gap-1.5 sm:col-span-2">
+                <label class="text-sm font-medium text-menu-ink">Mesure de détail</label>
+                <select formControlName="servingMeasureId" (change)="prefillServings()" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+                  <option [ngValue]="null">Centilitres (cl)</option>
+                  @for (measure of measures(); track measure.id) {
+                    <option [ngValue]="measure.id">{{ measure.name }} ({{ measure.volumeCl }} cl)</option>
+                  }
+                </select>
+                <span class="text-xs text-menu-ink-soft">
+                  Le stock de cette bouteille se saisit et s'affiche dans cette mesure. Les mesures se définissent dans Paramètres.
+                </span>
+              </div>
+              @if (chosenMeasure(); as measure) {
+                <div class="flex flex-col gap-1.5 sm:col-span-2">
+                  <label class="text-sm font-medium text-menu-ink">Nombre de {{ measure.name }} par bouteille</label>
+                  <input type="number" min="0.5" step="any" formControlName="servingsPerBottle" class="p-3 rounded-xl border border-menu-cream-2" placeholder="18" />
+                </div>
+              }
+            }
           }
         </div>
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2 shrink-0">
@@ -180,7 +200,7 @@
             <div class="flex flex-col gap-1.5">
               <label class="text-sm font-medium text-menu-ink">Quantité</label>
               @if (itemDialog()?.item?.containerVolumeCl; as volume) {
-                <app-bottle-input [volumeCl]="volume" [value]="movementForm.value.quantity" (valueChange)="movementForm.patchValue({ quantity: $event })" />
+                <app-bottle-input [volumeCl]="volume" [measure]="itemDialog()?.item?.servingMeasure" [value]="movementForm.value.quantity" (valueChange)="movementForm.patchValue({ quantity: $event })" />
               } @else {
                 <input type="number" min="0.001" step="0.001" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" placeholder="10" />
               }
@@ -225,7 +245,7 @@
                   <tr class="border-t border-menu-cream-2">
                     <td class="py-2 text-menu-ink-soft">{{ movement.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                     <td class="py-2 text-menu-ink">{{ movementLabel(movement) }}</td>
-                    <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(movement.quantity, itemDialog()?.item?.containerVolumeCl) }}</td>
+                    <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(movement.quantity, itemDialog()?.item?.containerVolumeCl, itemDialog()?.item?.servingMeasure) }}</td>
                     <td class="py-2 text-menu-ink-soft">{{ movement.reason || '—' }}</td>
                     <td class="py-2 text-menu-ink-soft">{{ movementAuthorLabel(movement) }}</td>
                   </tr>

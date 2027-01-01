@@ -4,9 +4,9 @@
       <div>
         <h2 class="font-menu-heading text-lg font-bold text-menu-ink">{{ item().name }}</h2>
         <p class="text-sm text-menu-ink-soft">
-          Stock central : {{ format(data()?.quantityOnHand ?? item().quantityOnHand, item().containerVolumeCl) }}
+          Stock central : {{ format(data()?.quantityOnHand ?? item().quantityOnHand, item().containerVolumeCl, item().servingMeasure) }}
           {{ item().containerVolumeCl ? '' : item().unit }} · seuil
-          {{ format(item().alertThreshold, item().containerVolumeCl) }}
+          {{ format(item().alertThreshold, item().containerVolumeCl, item().servingMeasure) }}
         </p>
       </div>
       <button type="button" (click)="close()" class="text-menu-ink-soft hover:text-menu-ink text-xl" aria-label="Fermer">✕</button>
@@ -31,7 +31,7 @@
     } @else if (!data()) {
       <p class="text-sm text-menu-ink-soft">Chargement...</p>
     } @else {
-      <app-line-chart [labels]="labels()" [series]="series()" [threshold]="data()!.alertThreshold || null" ariaLabel="Niveau de stock dans le temps" />
+      <app-line-chart [labels]="labels()" [series]="series()" [threshold]="threshold()" ariaLabel="Niveau de stock dans le temps" />
     }
   </div>
 </div>
