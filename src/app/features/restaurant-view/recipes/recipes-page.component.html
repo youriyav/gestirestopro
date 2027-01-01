@@ -2,7 +2,7 @@
   <div class="mb-6">
     <h1 class="font-menu-heading text-2xl font-bold text-menu-ink">Recettes</h1>
     <p class="text-sm text-menu-ink-soft">
-      Fiche technique de chaque plat : les ingrédients sortent du stock dès que le plat est commandé.
+      Fiche technique des plats et cocktails : les ingrédients sortent du stock central, les boissons du bar de la dotation du caissier, dès la commande.
     </p>
   </div>
 
@@ -147,7 +147,7 @@
             }
           } @else {
           @if (stockItems().length === 0) {
-            <p class="text-sm text-menu-ink-soft">Créez d'abord vos ingrédients dans la page Stock (type « Ingrédient »).</p>
+            <p class="text-sm text-menu-ink-soft">Créez d'abord vos ingrédients et vos boissons dans la page Stock.</p>
           }
 
           @for (line of lines.controls; track line; let index = $index) {
@@ -155,7 +155,9 @@
               <select formControlName="stockItemId" (change)="onStockItemChange(line)" class="flex-1 min-w-40 p-3 rounded-xl border border-menu-cream-2 bg-white text-sm" aria-label="Ingrédient">
                 <option value="">Choisir un ingrédient</option>
                 @for (item of stockItems(); track item.id) {
-                  <option [value]="item.id" [disabled]="isTaken(item.id, line)">{{ item.name }} (stock en {{ item.unit }})</option>
+                  <option [value]="item.id" [disabled]="isTaken(item.id, line)">
+                    {{ item.name }} ({{ item.kind === 'finished' ? 'bar' : 'cuisine' }}, stock en {{ item.unit }})
+                  </option>
                 }
               </select>
               <input type="number" min="0" step="any" formControlName="quantity" class="w-28 p-3 rounded-xl border border-menu-cream-2 text-sm" placeholder="Quantité" aria-label="Quantité" />

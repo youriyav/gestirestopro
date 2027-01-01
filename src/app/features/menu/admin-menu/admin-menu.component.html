@@ -483,10 +483,35 @@
               Créer et suivre le stock de ce plat (un produit du même nom est créé dans la page Stock)
             </label>
           }
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-menu-ink">Quantité consommée par vente</label>
-            <input type="number" min="0.001" step="0.001" formControlName="stockQuantityPerSale" class="p-3 rounded-xl border border-menu-cream-2" placeholder="1" />
-          </div>
+          @if (selectedBottleVolume(); as volume) {
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
+              <label class="text-sm font-medium text-menu-ink">Format vendu (bouteille de {{ volume }} cl)</label>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" (click)="setServing(null)" [attr.aria-pressed]="!itemForm.value.stockServingCl"
+                  class="text-sm font-semibold px-3 py-2 rounded-full"
+                  [class]="!itemForm.value.stockServingCl ? 'bg-menu-saffron text-white' : 'bg-menu-cream-2 text-menu-ink'">
+                  Bouteille entière
+                </button>
+                @for (preset of servingPresets; track preset.cl) {
+                  <button type="button" (click)="setServing(preset.cl)" [attr.aria-pressed]="itemForm.value.stockServingCl === preset.cl"
+                    class="text-sm font-semibold px-3 py-2 rounded-full"
+                    [class]="itemForm.value.stockServingCl === preset.cl ? 'bg-menu-saffron text-white' : 'bg-menu-cream-2 text-menu-ink'">
+                    {{ preset.label }}
+                  </button>
+                }
+                <input type="number" min="0.1" step="any" formControlName="stockServingCl" class="w-28 p-3 rounded-xl border border-menu-cream-2" placeholder="Dose" aria-label="Dose en cl" />
+                <span class="text-sm text-menu-ink-soft">cl</span>
+              </div>
+            </div>
+          }
+          @if (!selectedBottleVolume() || !itemForm.value.stockServingCl) {
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-menu-ink">
+                {{ selectedBottleVolume() ? 'Bouteilles par vente' : 'Quantité consommée par vente' }}
+              </label>
+              <input type="number" min="0.000001" step="any" formControlName="stockQuantityPerSale" class="p-3 rounded-xl border border-menu-cream-2" placeholder="1" />
+            </div>
+          }
           @if (dishDialog()?.mode === 'create') {
             <div class="flex flex-col gap-1.5 sm:col-span-2">
               <label class="text-sm font-medium text-menu-ink">Ajouter dans</label>

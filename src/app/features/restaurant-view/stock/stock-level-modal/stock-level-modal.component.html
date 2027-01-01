@@ -4,8 +4,9 @@
       <div>
         <h2 class="font-menu-heading text-lg font-bold text-menu-ink">{{ item().name }}</h2>
         <p class="text-sm text-menu-ink-soft">
-          Stock central : {{ data()?.quantityOnHand ?? item().quantityOnHand }} {{ item().unit }} · seuil
-          {{ item().alertThreshold }}
+          Stock central : {{ format(data()?.quantityOnHand ?? item().quantityOnHand, item().containerVolumeCl) }}
+          {{ item().containerVolumeCl ? '' : item().unit }} · seuil
+          {{ format(item().alertThreshold, item().containerVolumeCl) }}
         </p>
       </div>
       <button type="button" (click)="close()" class="text-menu-ink-soft hover:text-menu-ink text-xl" aria-label="Fermer">✕</button>

@@ -4,13 +4,21 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@app/shared/types/api.types';
 
-/** Sortie de caisse enregistrée par un caissier depuis le mobile (montant + motif). */
+/** Sortie de caisse (montant + motif), saisie sur le mobile ou dans la console. */
 export interface Expense {
   id: string;
   amount: number;
   reason: string;
   cashierId?: string | null;
   cashier?: { id: string; first_name: string; last_name: string } | null;
+  spentAt: string;
+}
+
+export interface NewExpense {
+  /** Clé d'idempotence : renvoyer la même dépense ne crée pas de doublon. */
+  clientId: string;
+  amount: number;
+  reason: string;
   spentAt: string;
 }
 
@@ -43,6 +51,10 @@ export class ExpensesService {
     if (query.limit) params['limit'] = String(query.limit);
 
     return this.http.get<ApiResponse<PaginatedExpenses>>(this.API_URL, { params });
+  }
+
+  create(expense: NewExpense): Observable<ApiResponse<Expense>> {
+    return this.http.post<ApiResponse<Expense>>(this.API_URL, expense);
   }
 
   remove(id: string): Observable<ApiResponse<null>> {

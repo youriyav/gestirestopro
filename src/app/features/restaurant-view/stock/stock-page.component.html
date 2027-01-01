@@ -59,16 +59,21 @@
                 (click)="openEditItem(item)"
               >
                 <td class="px-6 py-4 text-menu-ink font-semibold">{{ item.name }}</td>
-                <td class="px-6 py-4 text-menu-ink-soft">{{ item.unit }}</td>
+                <td class="px-6 py-4 text-menu-ink-soft">
+                  {{ item.unit }}
+                  @if (item.containerVolumeCl) {
+                    <span class="text-xs">({{ item.containerVolumeCl }} cl)</span>
+                  }
+                </td>
                 <td
                   class="px-6 py-4 text-right font-menu-mono font-bold tabular-nums"
                   [class.text-menu-trial]="item.belowThreshold && item.quantityOnHand >= 0"
                   [class.text-menu-error]="item.quantityOnHand < 0"
                   [class.text-menu-ink]="!item.belowThreshold && item.quantityOnHand >= 0"
                 >
-                  {{ item.quantityOnHand }}
+                  {{ format(item.quantityOnHand, item.containerVolumeCl) }}
                 </td>
-                <td class="px-6 py-4 text-right text-menu-ink-soft">{{ item.alertThreshold }}</td>
+                <td class="px-6 py-4 text-right text-menu-ink-soft">{{ format(item.alertThreshold, item.containerVolumeCl) }}</td>
                 <td class="px-6 py-4 text-right">
                   <button type="button" (click)="levelItem.set(item); $event.stopPropagation()" class="mr-3 text-xs font-semibold text-menu-saffron hover:underline">
                     Évolution
@@ -131,6 +136,15 @@
             <label class="text-sm font-medium text-menu-ink">Coût unitaire (optionnel, FCFA)</label>
             <input type="number" min="0" formControlName="costPerUnit" class="p-3 rounded-xl border border-menu-cream-2" placeholder="1500" />
           </div>
+          @if (itemForm.value.kind === 'finished') {
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
+              <label class="text-sm font-medium text-menu-ink">Contenance d'une bouteille en cl (whisky, vin)</label>
+              <input type="number" min="1" step="any" formControlName="containerVolumeCl" class="p-3 rounded-xl border border-menu-cream-2" placeholder="70" />
+              <span class="text-xs text-menu-ink-soft">
+                Renseignée, le produit se compte en bouteilles et peut se vendre au baby ou au verre. Laissez vide sinon.
+              </span>
+            </div>
+          }
         </div>
         <div class="flex items-center gap-3 px-6 py-4 border-t border-menu-cream-2 shrink-0">
           @if (itemDialog()?.mode === 'edit' && itemDialog()?.item; as editing) {
@@ -165,7 +179,11 @@
             </div>
             <div class="flex flex-col gap-1.5">
               <label class="text-sm font-medium text-menu-ink">Quantité</label>
-              <input type="number" min="0.001" step="0.001" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" placeholder="10" />
+              @if (itemDialog()?.item?.containerVolumeCl; as volume) {
+                <app-bottle-input [volumeCl]="volume" [value]="movementForm.value.quantity" (valueChange)="movementForm.patchValue({ quantity: $event })" />
+              } @else {
+                <input type="number" min="0.001" step="0.001" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" placeholder="10" />
+              }
             </div>
             <div class="flex flex-col gap-1.5">
               <label class="text-sm font-medium text-menu-ink">Note (optionnel)</label>
@@ -207,7 +225,7 @@
                   <tr class="border-t border-menu-cream-2">
                     <td class="py-2 text-menu-ink-soft">{{ movement.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                     <td class="py-2 text-menu-ink">{{ movementLabel(movement) }}</td>
-                    <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ movement.quantity }}</td>
+                    <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(movement.quantity, itemDialog()?.item?.containerVolumeCl) }}</td>
                     <td class="py-2 text-menu-ink-soft">{{ movement.reason || '—' }}</td>
                     <td class="py-2 text-menu-ink-soft">{{ movementAuthorLabel(movement) }}</td>
                   </tr>

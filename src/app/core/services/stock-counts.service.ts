@@ -6,7 +6,7 @@ import { ApiResponse } from '@app/shared/types/api.types';
 
 export interface StockCountLine {
   stockItemId: string;
-  stockItem?: { name: string; unit: string } | null;
+  stockItem?: { name: string; unit: string; containerVolumeCl?: number | null } | null;
   theoreticalQuantity: number;
   countedQuantity: number;
   /** compté − théorique : négatif = manque. */

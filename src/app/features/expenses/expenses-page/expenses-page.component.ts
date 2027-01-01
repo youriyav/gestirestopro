@@ -1,6 +1,7 @@
 import { CanDirective } from '@app/shared/directives/can.directive';
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ExpensesService, Expense } from '@app/core/services/expenses.service';
 import { UsersService, User } from '@app/core/services/users.service';
 import { ToastService } from '@app/shared/services/toast.service';
@@ -15,15 +16,23 @@ function todayIso(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+/** La date choisie, à l'heure actuelle (une date passée garde l'heure de saisie). */
+function atCurrentTime(isoDate: string): Date {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const date = new Date();
+  date.setFullYear(year, month - 1, day);
+  return date;
+}
+
 /**
- * Sorties de caisse saisies par les caissiers sur le mobile. Le caissier ne
- * peut ni modifier ni supprimer une dépense : seul le propriétaire (ou le
- * super-admin) supprime ici une saisie erronée.
+ * Sorties de caisse, saisies sur le mobile ou ici. Le caissier ne peut ni
+ * modifier ni supprimer une dépense : la suppression d'une saisie erronée est
+ * réservée au propriétaire, au super-admin et au superviseur autorisé.
  */
 @Component({
   selector: 'app-expenses-page',
   standalone: true,
-  imports: [CanDirective, CommonModule, DeleteConfirmationModal, TrashIcon],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal, TrashIcon],
   templateUrl: './expenses-page.component.html',
   styleUrl: './expenses-page.component.css',
 })
@@ -31,6 +40,23 @@ export class ExpensesPageComponent implements OnInit, OnDestroy {
   private readonly expensesService = inject(ExpensesService);
   private readonly usersService = inject(UsersService);
   private readonly toastService = inject(ToastService);
+
+  private readonly fb = inject(FormBuilder).nonNullable;
+
+  readonly form = this.fb.group({
+    amount: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1),
+      Validators.pattern(/^\d+$/),
+    ]),
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
+    date: [todayIso(), Validators.required],
+  });
+
+  isFormOpen = signal<boolean>(false);
+  isSaving = signal<boolean>(false);
+  today = signal<string>(todayIso());
+  private clientId = '';
 
   private pollingId?: ReturnType<typeof setInterval>;
 
@@ -104,6 +130,47 @@ export class ExpensesPageComponent implements OnInit, OnDestroy {
 
   cashierName(expense: Expense): string {
     return expense.cashier ? `${expense.cashier.first_name} ${expense.cashier.last_name}` : '—';
+  }
+
+  openForm(): void {
+    this.today.set(todayIso());
+    this.form.reset({ amount: null, reason: '', date: this.today() });
+    this.clientId = `expense-web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this.isFormOpen.set(true);
+  }
+
+  closeForm(): void {
+    if (!this.isSaving()) this.isFormOpen.set(false);
+  }
+
+  submit(): void {
+    const { amount, reason, date } = this.form.getRawValue();
+    if (this.form.invalid || amount === null || date > this.today()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.isSaving.set(true);
+    this.expensesService
+      .create({
+        clientId: this.clientId,
+        amount,
+        reason: reason.trim(),
+        spentAt: atCurrentTime(date).toISOString(),
+      })
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.isFormOpen.set(false);
+          this.toastService.success('Dépense enregistrée.');
+          this.selectedDate.set(date);
+          this.selectedCashierId.set('');
+          this.load();
+        },
+        error: () => {
+          this.isSaving.set(false);
+          this.toastService.error("Impossible d'enregistrer la dépense.");
+        },
+      });
   }
 
   askDelete(expense: Expense): void {

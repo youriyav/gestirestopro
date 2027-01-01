@@ -12,6 +12,8 @@ import {
   CashierStockMovement,
   CashierStockService,
 } from '@app/core/services/cashier-stock.service';
+import { formatStockQuantity, quantityTolerance } from '@app/shared/helpers/units';
+import { BottleInputComponent } from '@app/components/ui/bottle-input/bottle-input.component';
 import { ToastService } from '@app/shared/services/toast.service';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
 
@@ -26,7 +28,7 @@ const CASHIER_MOVEMENT_LABELS: Record<CashierMovementType, string> = {
 @Component({
   selector: 'app-dotations-page',
   standalone: true,
-  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal, BottleInputComponent],
   templateUrl: './dotations-page.component.html',
   styleUrl: './dotations-page.component.css',
 })
@@ -51,6 +53,7 @@ export class DotationsPageComponent implements OnInit {
   isResetting = signal(false);
 
   readonly cashierMovementLabels = CASHIER_MOVEMENT_LABELS;
+  readonly format = formatStockQuantity;
   readonly totalSoldCost = computed(() =>
     this.balances().reduce((sum, balance) => sum + (balance.soldCost ?? 0), 0),
   );
@@ -59,10 +62,21 @@ export class DotationsPageComponent implements OnInit {
   readonly allocationOptions = computed(() =>
     this.allocationMode() === 'return'
       ? this.balances()
-          .filter((b) => b.quantity > 0)
-          .map((b) => ({ id: b.stockItemId, name: b.name, unit: b.unit }))
-      : this.items().map((i) => ({ id: i.id, name: i.name, unit: i.unit })),
+          .filter((b) => b.quantity > quantityTolerance(b.containerVolumeCl))
+          .map((b) => ({ id: b.stockItemId, name: b.name, unit: b.unit, containerVolumeCl: b.containerVolumeCl }))
+      : this.items().map((i) => ({ id: i.id, name: i.name, unit: i.unit, containerVolumeCl: i.containerVolumeCl })),
   );
+
+  /** Contenance du produit choisi dans le formulaire (bouteilles + cl), sinon null. */
+  allocationVolume(): number | null {
+    const id = this.allocationForm.value.stockItemId;
+    return this.allocationOptions().find((option) => option.id === id)?.containerVolumeCl ?? null;
+  }
+
+  /** Vendu au-delà de la dotation (les résidus d'arrondi des doses ne comptent pas). */
+  isOverdrawn(balance: CashierBalance): boolean {
+    return balance.quantity < -quantityTolerance(balance.containerVolumeCl);
+  }
 
   constructor(
     private fb: FormBuilder,

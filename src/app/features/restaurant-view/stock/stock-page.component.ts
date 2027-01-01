@@ -11,6 +11,8 @@ import {
   StockItemKind,
   STOCK_KIND_TABS,
 } from '@app/core/services/stock-items.service';
+import { formatStockQuantity } from '@app/shared/helpers/units';
+import { BottleInputComponent } from '@app/components/ui/bottle-input/bottle-input.component';
 import { ToastService } from '@app/shared/services/toast.service';
 import { StockLevelModalComponent } from './stock-level-modal/stock-level-modal.component';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
@@ -32,7 +34,7 @@ const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal, StockLevelModalComponent],
+  imports: [CanDirective, CommonModule, ReactiveFormsModule, DeleteConfirmationModal, StockLevelModalComponent, BottleInputComponent],
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.css',
 })
@@ -57,6 +59,7 @@ export class StockPageComponent implements OnInit {
   loadingMovements = signal(false);
 
   readonly movementTypeLabels = MOVEMENT_TYPE_LABELS;
+  readonly format = formatStockQuantity;
   readonly lowStockCount = computed(() => this.items().filter((item) => item.belowThreshold).length);
 
   constructor(
@@ -70,6 +73,7 @@ export class StockPageComponent implements OnInit {
       unit: ['', [Validators.required]],
       alertThreshold: [0, [Validators.required, Validators.min(0)]],
       costPerUnit: [null],
+      containerVolumeCl: [null, [Validators.min(1)]],
     });
 
     this.movementForm = this.fb.group({
@@ -97,7 +101,7 @@ export class StockPageComponent implements OnInit {
   // ----- Item dialog -----
 
   openCreateItem(): void {
-    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null });
+    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null, containerVolumeCl: null });
     this.movements.set([]);
     this.itemDialog.set({ mode: 'create', item: null });
   }
@@ -109,6 +113,7 @@ export class StockPageComponent implements OnInit {
       unit: item.unit,
       alertThreshold: item.alertThreshold,
       costPerUnit: item.costPerUnit ?? null,
+      containerVolumeCl: item.containerVolumeCl ?? null,
     });
     this.movementForm.reset({ type: 'reception', quantity: null, reason: '' });
     this.itemDialog.set({ mode: 'edit', item });
@@ -156,7 +161,9 @@ export class StockPageComponent implements OnInit {
     }
 
     const dialog = this.itemDialog();
-    const value = this.itemForm.value;
+    const raw = this.itemForm.value;
+    const containerVolumeCl = raw.kind === 'finished' ? raw.containerVolumeCl || null : null;
+    const value = { ...raw, containerVolumeCl };
     this.savingItem.set(true);
 
     const request = dialog?.mode === 'edit' && dialog.item

@@ -7,7 +7,7 @@ import { finalize } from 'rxjs/operators';
 import { Recipe, RecipesService } from '@app/core/services/recipes.service';
 import { StockItem, StockItemsService } from '@app/core/services/stock-items.service';
 import { ToastService } from '@app/shared/services/toast.service';
-import { recipeUnitsFor } from '@app/shared/helpers/units';
+import { recipeUnitsForItem } from '@app/shared/helpers/units';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
 
 type RecipeFilter = 'all' | 'with' | 'without';
@@ -65,7 +65,7 @@ export class RecipesPageComponent implements OnInit {
     const warning = dependents.length
       ? ` Les portions ${dependents.join(', ')} ne décompteront plus rien tant qu'il n'a pas de recette.`
       : '';
-    return `Supprimer la recette de « ${recipe.name} » ? Ce plat ne décomptera plus d'ingrédients.${warning}`;
+    return `Supprimer la recette de « ${recipe.name} » ? Il ne décomptera plus rien du stock.${warning}`;
   });
   filter = signal<RecipeFilter>('all');
 
@@ -94,7 +94,7 @@ export class RecipesPageComponent implements OnInit {
       .subscribe({
         next: ({ recipes, stockItems }) => {
           this.recipes.set(recipes.data ?? []);
-          this.stockItems.set((stockItems.data ?? []).filter((item) => item.kind === 'ingredient'));
+          this.stockItems.set(stockItems.data ?? []);
         },
         error: () => this.toastService.error('Impossible de charger les recettes.'),
       });
@@ -127,13 +127,13 @@ export class RecipesPageComponent implements OnInit {
   /** Un autre produit = une autre famille d'unités : repartir sur son unité par défaut. */
   onStockItemChange(line: FormGroup): void {
     const stockItem = this.stockItemOf(line);
-    line.patchValue({ unit: stockItem ? recipeUnitsFor(stockItem.unit)[0] : '' });
+    line.patchValue({ unit: stockItem ? recipeUnitsForItem(stockItem)[0] : '' });
   }
 
   unitsFor(line: FormGroup): string[] {
     const stockItem = this.stockItemOf(line);
     if (!stockItem) return [];
-    const units = recipeUnitsFor(stockItem.unit);
+    const units = recipeUnitsForItem(stockItem);
     const current: string = line.value.unit;
     return current && !units.includes(current) ? [...units, current] : units;
   }

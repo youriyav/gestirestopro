@@ -4,6 +4,8 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs/operators';
 import { STOCK_KIND_TABS, StockItem, StockItemKind, StockItemsService } from '@app/core/services/stock-items.service';
 import { StockCount, StockCountsService } from '@app/core/services/stock-counts.service';
+import { formatStockQuantity, quantityTolerance } from '@app/shared/helpers/units';
+import { BottleInputComponent } from '@app/components/ui/bottle-input/bottle-input.component';
 import { ToastService } from '@app/shared/services/toast.service';
 
 interface CountedLine {
@@ -12,13 +14,16 @@ interface CountedLine {
   difference: number;
 }
 
-/** Précision des quantités de stock côté serveur (6 décimales). */
-const round = (value: number): number => Math.round(value * 1e6) / 1e6;
+/** Écart arrondi comme le serveur : 6 décimales, et nul sous 0,5 cl pour une bouteille. */
+const gap = (item: StockItem, counted: number): number => {
+  const difference = Math.round((counted - item.quantityOnHand) * 1e6) / 1e6;
+  return Math.abs(difference) < quantityTolerance(item.containerVolumeCl) ? 0 : difference;
+};
 
 @Component({
   selector: 'app-inventory-page',
   standalone: true,
-  imports: [CanDirective, CommonModule],
+  imports: [CanDirective, CommonModule, BottleInputComponent],
   templateUrl: './inventory-page.component.html',
 })
 export class InventoryPageComponent implements OnInit {
@@ -33,6 +38,7 @@ export class InventoryPageComponent implements OnInit {
   confirming = signal(false);
   kind = signal<StockItemKind>('ingredient');
   readonly kindTabs = STOCK_KIND_TABS;
+  readonly format = formatStockQuantity;
   readonly visibleItems = computed(() => this.items().filter((item) => item.kind === this.kind()));
   note = signal('');
   openedCountId = signal<string | null>(null);
@@ -43,7 +49,7 @@ export class InventoryPageComponent implements OnInit {
     const counts = this.counts();
     return this.items()
       .filter((item) => counts[item.id] !== undefined)
-      .map((item) => ({ item, counted: counts[item.id]!, difference: round(counts[item.id]! - item.quantityOnHand) }));
+      .map((item) => ({ item, counted: counts[item.id]!, difference: gap(item, counts[item.id]!) }));
   });
 
   readonly differences = computed(() => this.countedLines().filter((line) => line.difference !== 0));
@@ -62,9 +68,13 @@ export class InventoryPageComponent implements OnInit {
     });
   }
 
+  setCountValue(itemId: string, value: number | null): void {
+    this.setCount(itemId, value === null ? '' : String(value));
+  }
+
   differenceOf(item: StockItem): number | null {
     const counted = this.counts()[item.id];
-    return counted === undefined ? null : round(counted - item.quantityOnHand);
+    return counted === undefined ? null : gap(item, counted);
   }
 
   submit(): void {

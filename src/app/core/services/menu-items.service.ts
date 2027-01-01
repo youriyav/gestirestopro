@@ -25,6 +25,7 @@ export interface MenuItem {
   order: number;
   stockItemId?: string | null;
   stockQuantityPerSale?: number;
+  stockServingCl?: number | null;
   trackStock?: boolean;
   /** Exception au département de la catégorie ; null = comme la catégorie. */
   departmentId?: string | null;
@@ -47,6 +48,7 @@ export interface CreateMenuItemDto {
   order?: number;
   stockItemId?: string | null;
   stockQuantityPerSale?: number;
+  stockServingCl?: number | null;
   trackStock?: boolean;
   /** Exception au département de la catégorie ; null = comme la catégorie. */
   departmentId?: string | null;
@@ -61,6 +63,7 @@ export interface UpdateMenuItemDto {
   order?: number;
   stockItemId?: string | null;
   stockQuantityPerSale?: number;
+  stockServingCl?: number | null;
   trackStock?: boolean;
   /** Exception au département de la catégorie ; null = comme la catégorie. */
   departmentId?: string | null;

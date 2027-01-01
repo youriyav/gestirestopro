@@ -43,7 +43,7 @@
         <form [formGroup]="allocationForm" (ngSubmit)="submitAllocation()" class="bg-white rounded-2xl border border-menu-cream-2 p-4 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Produit</label>
-            <select formControlName="stockItemId" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+            <select formControlName="stockItemId" (change)="allocationForm.patchValue({ quantity: null })" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
               <option value="" disabled>Choisir…</option>
               @for (option of allocationOptions(); track option.id) {
                 <option [value]="option.id">{{ option.name }} ({{ option.unit }})</option>
@@ -52,7 +52,11 @@
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Quantité</label>
-            <input type="number" step="any" min="0" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" />
+            @if (allocationVolume(); as volume) {
+              <app-bottle-input [volumeCl]="volume" [value]="allocationForm.value.quantity" (valueChange)="allocationForm.patchValue({ quantity: $event })" />
+            } @else {
+              <input type="number" step="any" min="0" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" />
+            }
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-menu-ink">Note (optionnel)</label>
@@ -98,7 +102,11 @@
                         </div>
                         <div class="flex flex-col gap-1.5">
                           <label class="text-sm font-medium text-menu-ink">Nouvelle quantité restante</label>
-                          <input type="number" step="any" min="0" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" />
+                          @if (balance.containerVolumeCl; as volume) {
+                            <app-bottle-input [volumeCl]="volume" [value]="editForm.value.quantity" (valueChange)="editForm.patchValue({ quantity: $event })" />
+                          } @else {
+                            <input type="number" step="any" min="0" formControlName="quantity" class="p-3 rounded-xl border border-menu-cream-2" />
+                          }
                         </div>
                         <div class="flex flex-col gap-1.5">
                           <label class="text-sm font-medium text-menu-ink">Note (optionnel)</label>
@@ -114,18 +122,18 @@
                     </td>
                   </tr>
                 } @else {
-                <tr class="border-t border-menu-cream-2" [class.bg-menu-error-bg]="balance.quantity < 0">
+                <tr class="border-t border-menu-cream-2" [class.bg-menu-error-bg]="isOverdrawn(balance)">
                   <td class="px-6 py-3 text-menu-ink font-semibold">
                     {{ balance.name }} <span class="text-xs font-normal text-menu-ink-soft">({{ balance.unit }})</span>
-                    @if (balance.quantity < 0) {
+                    @if (isOverdrawn(balance)) {
                       <span class="ml-2 text-xs font-normal text-menu-error">dépassement : vendu plus que la dotation</span>
                     }
                   </td>
-                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ balance.initialQuantity }}</td>
-                  <td class="px-6 py-3 text-right font-menu-mono font-bold tabular-nums" [class.text-menu-error]="balance.quantity < 0" [class.text-menu-ink]="balance.quantity >= 0">
-                    {{ balance.quantity }}
+                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(balance.initialQuantity, balance.containerVolumeCl) }}</td>
+                  <td class="px-6 py-3 text-right font-menu-mono font-bold tabular-nums" [class.text-menu-error]="isOverdrawn(balance)" [class.text-menu-ink]="!isOverdrawn(balance)">
+                    {{ format(balance.quantity, balance.containerVolumeCl) }}
                   </td>
-                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ balance.soldQuantity }}</td>
+                  <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(balance.soldQuantity, balance.containerVolumeCl) }}</td>
                   <td class="px-6 py-3 text-right font-menu-mono tabular-nums text-menu-ink">
                     {{ balance.soldCost === null ? '—' : (balance.soldCost | number: '1.0-0') + ' FCFA' }}
                   </td>
@@ -169,7 +177,7 @@
                   <td class="py-2 text-menu-ink-soft">{{ movement.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td class="py-2 text-menu-ink">{{ cashierMovementLabels[movement.type] }}</td>
                   <td class="py-2 text-menu-ink">{{ movement.stockItem?.name ?? '—' }}</td>
-                  <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ movement.quantity }}</td>
+                  <td class="py-2 text-right font-menu-mono tabular-nums text-menu-ink">{{ format(movement.quantity, movement.stockItem?.containerVolumeCl) }}</td>
                   <td class="py-2 text-menu-ink-soft">{{ movement.reason || '—' }}</td>
                 </tr>
               }

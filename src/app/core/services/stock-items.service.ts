@@ -22,6 +22,8 @@ export interface StockItem {
   quantityOnHand: number;
   alertThreshold: number;
   costPerUnit?: number | null;
+  /** Contenance d'une bouteille : le produit est compté en bouteilles. */
+  containerVolumeCl?: number | null;
   belowThreshold?: boolean;
 }
 
@@ -40,6 +42,7 @@ export interface StockMovement {
 
 export interface StockLevels {
   unit: string;
+  containerVolumeCl?: number | null;
   alertThreshold: number;
   quantityOnHand: number;
   movements: { at: string; delta: number }[];
@@ -51,6 +54,7 @@ export interface CreateStockItemDto {
   kind?: StockItemKind;
   alertThreshold?: number;
   costPerUnit?: number;
+  containerVolumeCl?: number | null;
 }
 
 export interface UpdateStockItemDto {
@@ -59,6 +63,7 @@ export interface UpdateStockItemDto {
   kind?: StockItemKind;
   alertThreshold?: number;
   costPerUnit?: number;
+  containerVolumeCl?: number | null;
 }
 
 export interface CreateStockMovementDto {

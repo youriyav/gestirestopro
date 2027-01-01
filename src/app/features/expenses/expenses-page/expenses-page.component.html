@@ -24,6 +24,13 @@
           <option [value]="cashier.id">{{ cashier.first_name }} {{ cashier.last_name }}</option>
         }
       </select>
+      <button *appCan="'expense.create'"
+        type="button"
+        (click)="openForm()"
+        class="text-sm font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-4 py-2 rounded-full transition-colors"
+      >
+        Nouvelle dépense
+      </button>
     </div>
   </div>
 
@@ -33,7 +40,7 @@
         <thead>
           <tr class="text-left text-menu-ink-soft text-xs uppercase tracking-wide">
             <th class="px-6 py-3 font-semibold">Heure</th>
-            <th class="px-6 py-3 font-semibold">Caissier</th>
+            <th class="px-6 py-3 font-semibold">Saisi par</th>
             <th class="px-6 py-3 font-semibold">Motif</th>
             <th class="px-6 py-3 font-semibold text-right">Montant</th>
             <th class="px-6 py-3 w-12"></th>
@@ -72,6 +79,58 @@
     </div>
   </div>
 </div>
+
+@if (isFormOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" (click)="closeForm()">
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeForm()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="expense-form-title"
+      class="bg-white rounded-2xl p-6 w-full max-w-md flex flex-col gap-4 font-menu-body"
+    >
+      <h2 id="expense-form-title" class="font-menu-heading text-lg font-bold text-menu-ink">Nouvelle dépense</h2>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium text-menu-ink">
+        Montant (FCFA)
+        <input type="number" formControlName="amount" min="1" step="1" class="p-3 rounded-xl border border-menu-cream-2" />
+        @if (form.controls.amount.touched && form.controls.amount.invalid) {
+          <span class="text-xs text-menu-error">Saisissez un montant entier supérieur à 0.</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium text-menu-ink">
+        Motif
+        <input type="text" formControlName="reason" maxlength="255" placeholder="ex : Achat de gaz" class="p-3 rounded-xl border border-menu-cream-2" />
+        @if (form.controls.reason.touched && form.controls.reason.invalid) {
+          <span class="text-xs text-menu-error">Le motif est obligatoire.</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium text-menu-ink">
+        Date
+        <input type="date" formControlName="date" [max]="today()" class="p-3 rounded-xl border border-menu-cream-2" />
+        @if (form.controls.date.value > today() || (form.controls.date.touched && form.controls.date.invalid)) {
+          <span class="text-xs text-menu-error">Choisissez une date, au plus tard aujourd'hui.</span>
+        }
+      </label>
+
+      <div class="flex justify-end gap-3">
+        <button type="button" (click)="closeForm()" class="text-sm font-medium text-menu-ink-soft px-4 py-2">Annuler</button>
+        <button
+          type="submit"
+          [disabled]="isSaving()"
+          class="text-sm font-semibold text-white bg-menu-saffron hover:bg-menu-saffron-deep px-5 py-2.5 rounded-full disabled:opacity-60"
+        >
+          {{ isSaving() ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
 
 <app-delete-confirmation-modal
   [isOpen]="!!pendingDelete()"

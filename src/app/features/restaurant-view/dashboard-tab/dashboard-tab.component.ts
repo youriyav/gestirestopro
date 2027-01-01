@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
+import { formatStockQuantity } from '@app/shared/helpers/units';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '@app/core/services/auth.service';
 import { TablesService, RestaurantTable, AssignedStaff } from '@app/core/services/tables.service';
@@ -151,6 +152,8 @@ export class DashboardTabComponent implements OnInit, OnDestroy {
     return top.map((p) => ({ ...p, value: p[key], width: (p[key] / max) * 100 }));
   });
   readonly unsold = computed(() => this.analytics()?.unsold ?? []);
+
+  readonly format = formatStockQuantity;
 
   readonly alerts = computed(() =>
     stockAlerts(this.stockItems()).map((item) => {

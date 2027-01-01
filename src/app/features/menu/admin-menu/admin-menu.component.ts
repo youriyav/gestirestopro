@@ -307,7 +307,9 @@ export class AdminMenuComponent implements OnInit {
       stockItemId: [null],
       // Create (or reuse) a stock product named after the dish, and link it.
       trackStock: [false],
-      stockQuantityPerSale: [1, [Validators.min(0.001)]],
+      // Une fraction de bouteille a 6 décimales (2 cl sur 70 cl = 0,028571).
+      stockQuantityPerSale: [1, [Validators.min(0.000001)]],
+      stockServingCl: [null, [Validators.min(0.1)]],
       // Exception to the category's department; null = same as the category.
       departmentId: [null as string | null],
     });
@@ -841,6 +843,24 @@ export class AdminMenuComponent implements OnInit {
 
   // ----- Dish dialog -----
 
+  /** Formats proposés pour une bouteille ; toute autre dose se saisit en cl. */
+  readonly servingPresets = [
+    { cl: 2, label: 'Baby 2 cl' },
+    { cl: 4, label: 'Verre 4 cl' },
+    { cl: 12.5, label: 'Verre de vin 12,5 cl' },
+  ];
+
+  /** Contenance du produit choisi, s'il s'agit d'une bouteille. */
+  selectedBottleVolume(): number | null {
+    const id = this.itemForm.value.stockItemId;
+    return this.stockItems().find((item) => item.id === id)?.containerVolumeCl ?? null;
+  }
+
+  setServing(cl: number | null): void {
+    this.itemForm.patchValue(cl === null ? { stockServingCl: null, stockQuantityPerSale: 1 } : { stockServingCl: cl });
+  }
+
+
   openCreateDish(): void {
     this.selectedFile.set(null);
     this.previewUrl.set(null);
@@ -857,6 +877,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId: this.selectedMenuId() ?? '',
       stockItemId: null,
       stockQuantityPerSale: 1,
+      stockServingCl: null,
       trackStock: false,
       departmentId: null,
     });
@@ -879,6 +900,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId: this.selectedMenuId() ?? '',
       stockItemId: item.stockItemId ?? null,
       stockQuantityPerSale: item.stockQuantityPerSale ?? 1,
+      stockServingCl: item.stockServingCl ?? null,
       trackStock: false,
       departmentId: item.departmentId ?? null,
     });
@@ -901,6 +923,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId: this.selectedMenuId() ?? '',
       stockItemId: item.stockItemId ?? null,
       stockQuantityPerSale: item.stockQuantityPerSale ?? 1,
+      stockServingCl: item.stockServingCl ?? null,
       trackStock: false,
       departmentId: item.departmentId ?? null,
     });
@@ -950,6 +973,7 @@ export class AdminMenuComponent implements OnInit {
       scopeMenuId,
       stockItemId: null,
       stockQuantityPerSale: 1,
+      stockServingCl: null,
       trackStock: false,
       departmentId: null,
     });
@@ -981,6 +1005,8 @@ export class AdminMenuComponent implements OnInit {
     const editingId = dialog?.mode === 'edit' ? dialog.id : null;
     const { price, isAvailable, inMenu, scope, scopeMenuId, ...catalog } = this.itemForm.value;
     const createsStock = !!catalog.trackStock && !catalog.stockItemId;
+    // Une dose n'a de sens qu'avec une bouteille choisie.
+    catalog.stockServingCl = this.selectedBottleVolume() ? catalog.stockServingCl || null : null;
     const targetMenuIds: string[] =
       (scope as MenuScope) === 'all' ? this.menus().map((menu) => menu.id) : scopeMenuId ? [scopeMenuId] : [];
     if (!editingId && targetMenuIds.length === 0) {

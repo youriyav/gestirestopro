@@ -17,6 +17,7 @@ export interface CashierBalance {
   stockItemId: string;
   name: string;
   unit: string;
+  containerVolumeCl?: number | null;
   /** Restante : solde actuel. */
   quantity: number;
   costPerUnit: number | null;
@@ -34,7 +35,7 @@ export interface CashierStockMovement {
   id: string;
   cashierId: string;
   stockItemId: string;
-  stockItem?: { name: string; unit: string };
+  stockItem?: { name: string; unit: string; containerVolumeCl?: number | null };
   type: CashierMovementType;
   quantity: number;
   reason?: string | null;

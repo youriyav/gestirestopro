@@ -1,6 +1,7 @@
 import { Component, HostListener, computed, effect, inject, input, output, signal } from '@angular/core';
 import { LineChartComponent, LineSeries } from '@app/components/charts/line-chart.component';
 import { StockItem, StockItemsService, StockLevels } from '@app/core/services/stock-items.service';
+import { formatStockQuantity } from '@app/shared/helpers/units';
 import { dailyLevels } from '@app/shared/helpers/chart-series';
 
 /** Niveau d'un produit du stock central, jour par jour. */
@@ -17,6 +18,7 @@ export class StockLevelModalComponent {
   closed = output<void>();
 
   readonly ranges = [7, 30, 90];
+  readonly format = formatStockQuantity;
   days = signal(30);
   data = signal<StockLevels | null>(null);
   hasError = signal(false);
