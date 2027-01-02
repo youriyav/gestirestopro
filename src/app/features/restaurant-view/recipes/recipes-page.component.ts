@@ -7,7 +7,7 @@ import { finalize } from 'rxjs/operators';
 import { Recipe, RecipesService } from '@app/core/services/recipes.service';
 import { StockItem, StockItemsService } from '@app/core/services/stock-items.service';
 import { ToastService } from '@app/shared/services/toast.service';
-import { recipeUnitsForItem } from '@app/shared/helpers/units';
+import { recipeUnitLabel, recipeUnitsForItem } from '@app/shared/helpers/units';
 import { DeleteConfirmationModal } from '@app/components/ui/delete-confirmation-modal/delete-confirmation-modal';
 
 type RecipeFilter = 'all' | 'with' | 'without';
@@ -143,12 +143,22 @@ export class RecipesPageComponent implements OnInit {
     return this.lines.controls.some((other) => other !== line && other.value.stockItemId === stockItemId);
   }
 
+  unitLabel(unit: string, stockItemId: string): string {
+    return recipeUnitLabel(unit, this.stockItems().find((item) => item.id === stockItemId));
+  }
+
+  /** Bouteille sans mesure de détail : elle ne se dose qu'en cl. */
+  lacksMeasure(line: FormGroup): boolean {
+    const item = this.stockItemOf(line);
+    return !!item?.containerVolumeCl && !item.servingMeasure;
+  }
+
   hasRecipe(recipe: Recipe): boolean {
     return recipe.ingredients.length > 0 || !!recipe.portionOf;
   }
 
   summary(recipe: Recipe): string {
-    const list = recipe.ingredients.map((i) => `${i.name} ${i.quantity} ${i.unit}`).join(' · ');
+    const list = recipe.ingredients.map((i) => `${i.name} ${i.quantity} ${this.unitLabel(i.unit, i.stockItemId)}`).join(' · ');
     const portion = recipe.portionOf;
     if (!portion) return list;
     return `${portion.factor} × ${portion.name} : ${list || 'sans recette pour le moment'}`;

@@ -4,8 +4,7 @@ import {
   fromMeasures,
   recipeUnitsForItem,
   splitBottles,
-  splitMeasures,
-} from './units';
+  splitMeasures, recipeUnitLabel } from './units';
 
 describe('bottle quantities', () => {
   it('shows bottles and centilitres', () => {
@@ -36,5 +35,15 @@ describe('bottle quantities', () => {
   it('doses a bottle in volume units', () => {
     expect(recipeUnitsForItem({ unit: 'bouteille', containerVolumeCl: 70 })).toEqual(['cl', 'ml', 'L']);
     expect(recipeUnitsForItem({ unit: 'unité' })).toEqual(['unité']);
+  });
+});
+
+describe('unités de recette', () => {
+  const bottle = { unit: 'unité', containerVolumeCl: 75, servingMeasure: { name: 'Shot' } };
+
+  it('propose d\'abord la mesure de la bouteille, sous son nom', () => {
+    expect(recipeUnitsForItem(bottle)[0]).toBe('mesure');
+    expect(recipeUnitLabel('mesure', bottle)).toBe('Shot');
+    expect(recipeUnitsForItem({ ...bottle, servingMeasure: null })).toEqual(['cl', 'ml', 'L']);
   });
 });

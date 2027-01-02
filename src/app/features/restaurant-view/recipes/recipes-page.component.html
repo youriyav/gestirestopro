@@ -141,7 +141,7 @@
             @if (portionPreview().length) {
               <ul class="text-sm text-menu-ink-soft">
                 @for (line of portionPreview(); track line.stockItemId) {
-                  <li>{{ line.name }} : {{ line.quantity }} {{ line.unit }}</li>
+                  <li>{{ line.name }} : {{ line.quantity }} {{ unitLabel(line.unit, line.stockItemId) }}</li>
                 }
               </ul>
             }
@@ -163,10 +163,15 @@
               <input type="number" min="0" step="any" formControlName="quantity" class="w-28 p-3 rounded-xl border border-menu-cream-2 text-sm" placeholder="Quantité" aria-label="Quantité" />
               <select formControlName="unit" class="w-24 p-3 rounded-xl border border-menu-cream-2 bg-white text-sm" aria-label="Unité">
                 @for (unit of unitsFor(line); track unit) {
-                  <option [value]="unit">{{ unit }}</option>
+                  <option [value]="unit">{{ unitLabel(unit, line.value.stockItemId) }}</option>
                 }
               </select>
               <button type="button" (click)="removeLine(index)" class="text-xl text-menu-error px-2" aria-label="Retirer l'ingrédient">×</button>
+              @if (lacksMeasure(line)) {
+                <p class="w-full text-xs text-menu-ink-soft">
+                  Pour doser en shots, choisissez la mesure de détail dans la fiche de ce produit (page Stock).
+                </p>
+              }
             </div>
           }
 

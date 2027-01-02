@@ -10,9 +10,22 @@ export function recipeUnitsFor(stockUnit: string): string[] {
   return [stockUnit];
 }
 
-/** Unités de recette d'un produit : une bouteille (avec contenance) se dose en cl. */
-export function recipeUnitsForItem(item: { unit: string; containerVolumeCl?: number | null }): string[] {
-  return item.containerVolumeCl ? ['cl', 'ml', 'L'] : recipeUnitsFor(item.unit);
+/** Unité de recette « la mesure du produit », comme `MEASURE_UNIT` au backend. */
+export const MEASURE_UNIT = 'mesure';
+
+/** Unités de recette d'un produit : une bouteille se dose dans sa mesure de détail, ou en cl. */
+export function recipeUnitsForItem(item: {
+  unit: string;
+  containerVolumeCl?: number | null;
+  servingMeasure?: { name: string } | null;
+}): string[] {
+  if (!item.containerVolumeCl) return recipeUnitsFor(item.unit);
+  return item.servingMeasure ? [MEASURE_UNIT, 'cl', 'ml', 'L'] : ['cl', 'ml', 'L'];
+}
+
+/** « mesure » s'affiche sous le nom de la mesure du produit (« Shot »). */
+export function recipeUnitLabel(unit: string, item?: { servingMeasure?: { name: string } | null }): string {
+  return unit === MEASURE_UNIT ? (item?.servingMeasure?.name ?? unit) : unit;
 }
 
 /** Mesure de détail d'une bouteille ; absente = cl. */
