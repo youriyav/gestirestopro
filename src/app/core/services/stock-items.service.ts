@@ -31,6 +31,7 @@ export interface StockItem {
   /** Mesure dans laquelle la bouteille se saisit et s'affiche ; absente = cl. */
   servingMeasure?: BottleMeasure | null;
   belowThreshold?: boolean;
+  departmentId?: string | null;
 }
 
 export interface StockMovement {
@@ -64,6 +65,7 @@ export interface CreateStockItemDto {
   containerVolumeCl?: number | null;
   servingMeasureId?: string | null;
   servingsPerBottle?: number | null;
+  departmentId?: string | null;
 }
 
 export interface UpdateStockItemDto {
@@ -75,6 +77,7 @@ export interface UpdateStockItemDto {
   containerVolumeCl?: number | null;
   servingMeasureId?: string | null;
   servingsPerBottle?: number | null;
+  departmentId?: string | null;
 }
 
 export interface CreateStockMovementDto {

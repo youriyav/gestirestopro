@@ -42,6 +42,19 @@ describe('chart series', () => {
     expect(revenueComparison('today', [], [], now).percent).toBeNull();
   });
 
+  it('compares the whole of yesterday with the day before', () => {
+    const range = periodRange('yesterday', now);
+    const sales = [sale(11, 28, 10, 100), sale(11, 28, 20, 200)];
+    const before = [sale(11, 27, 22, 150)];
+
+    expect(range.from).toEqual(new Date(2026, 11, 28));
+    expect(range.previousFrom).toEqual(new Date(2026, 11, 27));
+    expect(revenueComparison('yesterday', sales, before, now).percent).toBe(100);
+    const series = revenueSeries('yesterday', sales, [], now);
+    expect(series.labels[0]).toBe('10 h');
+    expect(series.labels[series.labels.length - 1]).toBe('20 h');
+  });
+
   it('rebuilds past stock levels from the current quantity', () => {
     const levels = dailyLevels(3, 5, [{ at: new Date(2026, 11, 29, 9).toISOString(), delta: -2 }], now);
 

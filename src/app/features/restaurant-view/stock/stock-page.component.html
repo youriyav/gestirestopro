@@ -33,6 +33,30 @@
     }
   </div>
 
+  <div class="flex flex-wrap gap-3 mb-4">
+    <input
+      type="search"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+      class="p-2.5 rounded-xl border border-menu-cream-2 bg-white text-sm w-full sm:w-72"
+      placeholder="Rechercher un produit"
+      aria-label="Rechercher un produit"
+    />
+    @if (departments().length > 0) {
+      <select
+        class="p-2.5 rounded-xl border border-menu-cream-2 bg-white text-sm"
+        (change)="departmentFilter.set($any($event.target).value)"
+        aria-label="Département"
+      >
+        <option value="">Tous les départements</option>
+        @for (department of departments(); track department.id) {
+          <option [value]="department.id" [selected]="departmentFilter() === department.id">{{ department.name }}</option>
+        }
+        <option value="none" [selected]="departmentFilter() === 'none'">Sans département</option>
+      </select>
+    }
+  </div>
+
   <div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-sm">
@@ -49,7 +73,7 @@
           @if (loading()) {
             <tr><td colspan="5" class="px-6 py-8 text-center text-menu-ink-soft">Chargement...</td></tr>
           } @else if (visibleItems().length === 0) {
-            <tr><td colspan="5" class="px-6 py-8 text-center text-menu-ink-soft">Aucun produit dans cette catégorie pour le moment.</td></tr>
+            <tr><td colspan="5" class="px-6 py-8 text-center text-menu-ink-soft">{{ search() || departmentFilter() ? 'Aucun produit ne correspond aux filtres.' : 'Aucun produit dans cette catégorie pour le moment.' }}</td></tr>
           } @else {
             @for (item of visibleItems(); track item.id) {
               <tr
@@ -58,7 +82,12 @@
                 [class.bg-menu-error-bg]="item.quantityOnHand < 0"
                 (click)="openEditItem(item)"
               >
-                <td class="px-6 py-4 text-menu-ink font-semibold">{{ item.name }}</td>
+                <td class="px-6 py-4 text-menu-ink font-semibold">
+                  {{ item.name }}
+                  @if (departmentName(item); as department) {
+                    <span class="block text-xs font-normal text-menu-ink-soft">{{ department }}</span>
+                  }
+                </td>
                 <td class="px-6 py-4 text-menu-ink-soft">
                   {{ item.unit }}
                   @if (item.containerVolumeCl) {
@@ -122,6 +151,15 @@
             <select formControlName="kind" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
               <option value="ingredient">Ingrédient (cuisine)</option>
               <option value="finished">Produit fini (bar)</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-menu-ink">Département (optionnel)</label>
+            <select formControlName="departmentId" class="p-3 rounded-xl border border-menu-cream-2 bg-white">
+              <option [ngValue]="null">Sans département</option>
+              @for (department of departments(); track department.id) {
+                <option [ngValue]="department.id">{{ department.name }}</option>
+              }
             </select>
           </div>
           <div class="flex flex-col gap-1.5">

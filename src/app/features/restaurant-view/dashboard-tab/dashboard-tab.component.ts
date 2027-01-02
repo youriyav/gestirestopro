@@ -30,6 +30,7 @@ import { TrendUpIcon } from '@app/components/ui/icons/trend-up/trend-up.icon';
 
 const PERIODS: { value: ChartPeriod; label: string; current: string; previous: string }[] = [
   { value: 'today', label: "Aujourd'hui", current: "Aujourd'hui", previous: 'Hier' },
+  { value: 'yesterday', label: 'Hier', current: 'Hier', previous: 'Avant-hier' },
   { value: 'week', label: 'Cette semaine', current: 'Cette semaine', previous: 'Semaine passée' },
   { value: 'month', label: 'Ce mois', current: 'Ce mois', previous: 'Mois passé' },
 ];

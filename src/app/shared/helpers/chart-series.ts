@@ -3,7 +3,7 @@
  * mobile (core/charts/chart_series.dart) : garder les deux identiques.
  */
 
-export type ChartPeriod = 'today' | 'week' | 'month';
+export type ChartPeriod = 'today' | 'yesterday' | 'week' | 'month';
 
 export interface SalePoint {
   at: string;
@@ -26,7 +26,7 @@ export interface RevenueSeries {
 
 const WEEK_DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
-/** Aujourd'hui / depuis lundi / depuis le 1er, et la période d'avant. */
+/** Aujourd'hui / hier / depuis lundi / depuis le 1er, et la période d'avant. */
 export function periodRange(period: ChartPeriod, now: Date): PeriodRange {
   const y = now.getFullYear();
   const m = now.getMonth();
@@ -36,7 +36,9 @@ export function periodRange(period: ChartPeriod, now: Date): PeriodRange {
   const [from, next, previousFrom] =
     period === 'today'
       ? [new Date(y, m, d), new Date(y, m, d + 1), new Date(y, m, d - 1)]
-      : period === 'week'
+      : period === 'yesterday'
+        ? [new Date(y, m, d - 1), new Date(y, m, d), new Date(y, m, d - 2)]
+        : period === 'week'
         ? [new Date(y, m, monday), new Date(y, m, monday + 7), new Date(y, m, monday - 7)]
         : [new Date(y, m, 1), new Date(y, m + 1, 1), new Date(y, m - 1, 1)];
 
@@ -48,8 +50,18 @@ export function periodRange(period: ChartPeriod, now: Date): PeriodRange {
   };
 }
 
+/** Un seul jour : courbe par heure. */
+function isDay(period: ChartPeriod): boolean {
+  return period === 'today' || period === 'yesterday';
+}
+
+/** Instant jusqu'où la période est connue : hier est une journée terminée. */
+function referenceOf(period: ChartPeriod, now: Date): Date {
+  return period === 'yesterday' ? periodRange(period, now).to : now;
+}
+
 function bucketOf(period: ChartPeriod, date: Date): number {
-  if (period === 'today') return date.getHours();
+  if (isDay(period)) return date.getHours();
   if (period === 'week') return (date.getDay() + 6) % 7;
   return date.getDate() - 1;
 }
@@ -72,9 +84,9 @@ export function revenueSeries(
 ): RevenueSeries {
   const { previousFrom } = periodRange(period, now);
   const daysIn = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  const size = period === 'today' ? 24 : period === 'week' ? 7 : daysIn(now);
+  const size = isDay(period) ? 24 : period === 'week' ? 7 : daysIn(now);
   const previousSize = period === 'month' ? daysIn(previousFrom) : size;
-  const reached = bucketOf(period, now);
+  const reached = bucketOf(period, referenceOf(period, now));
 
   let current: (number | null)[] = sumByBucket(period, sales, size).map((v, i) =>
     i <= reached ? v : null,
@@ -83,13 +95,14 @@ export function revenueSeries(
     i < previousSize ? v : null,
   );
   let labels = Array.from({ length: size }, (_, i) =>
-    period === 'today' ? `${i} h` : period === 'week' ? WEEK_DAYS[i] : String(i + 1),
+    isDay(period) ? `${i} h` : period === 'week' ? WEEK_DAYS[i] : String(i + 1),
   );
 
-  if (period === 'today') {
+  if (isDay(period)) {
     const hours = [...sales, ...previousSales].map((sale) => new Date(sale.at).getHours());
     const first = hours.length ? Math.min(...hours) : reached;
-    const last = hours.length ? Math.max(...hours, reached) : reached;
+    // Aujourd'hui s'étend jusqu'à l'heure en cours ; hier, jusqu'à sa dernière vente.
+    const last = hours.length ? Math.max(...hours, ...(period === 'today' ? [reached] : [])) : reached;
     current = current.slice(first, last + 1);
     previous = previous.slice(first, last + 1);
     labels = labels.slice(first, last + 1);
@@ -101,7 +114,7 @@ export function revenueSeries(
 /** Le même instant une période plus tôt (le 31 comparé au dernier jour d'un mois court). */
 function samePointBefore(period: ChartPeriod, now: Date): Date {
   const date = new Date(now);
-  if (period === 'today') date.setDate(date.getDate() - 1);
+  if (isDay(period)) date.setDate(date.getDate() - 1);
   else if (period === 'week') date.setDate(date.getDate() - 7);
   else {
     const lastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
@@ -119,7 +132,7 @@ export function revenueComparison(
   previousSales: SalePoint[],
   now: Date,
 ): { total: number; previousTotal: number; percent: number | null } {
-  const cutoff = samePointBefore(period, now).getTime();
+  const cutoff = samePointBefore(period, referenceOf(period, now)).getTime();
   const total = sales.reduce((sum, sale) => sum + sale.total, 0);
   const previousTotal = previousSales
     .filter((sale) => new Date(sale.at).getTime() <= cutoff)

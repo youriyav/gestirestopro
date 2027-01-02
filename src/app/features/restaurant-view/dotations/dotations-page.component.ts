@@ -54,8 +54,14 @@ export class DotationsPageComponent implements OnInit {
 
   readonly cashierMovementLabels = CASHIER_MOVEMENT_LABELS;
   readonly format = formatStockQuantity;
+  /** Filtre produit : dotation, historique et total vendu affichés. */
+  productFilter = signal('');
+  readonly visibleBalances = computed(() => this.balances().filter((b) => this.matchesProduct(b.name)));
+  readonly visibleMovements = computed(() =>
+    this.cashierMovements().filter((m) => this.matchesProduct(m.stockItem?.name)),
+  );
   readonly totalSoldCost = computed(() =>
-    this.balances().reduce((sum, balance) => sum + (balance.soldCost ?? 0), 0),
+    this.visibleBalances().reduce((sum, balance) => sum + (balance.soldCost ?? 0), 0),
   );
 
   /** Produits proposés : les produits finis pour une attribution, ce que le caissier détient pour un retour. */
@@ -66,6 +72,11 @@ export class DotationsPageComponent implements OnInit {
           .map((b) => ({ id: b.stockItemId, name: b.name, unit: b.unit, containerVolumeCl: b.containerVolumeCl, servingMeasure: b.servingMeasure }))
       : this.items().map((i) => ({ id: i.id, name: i.name, unit: i.unit, containerVolumeCl: i.containerVolumeCl, servingMeasure: i.servingMeasure })),
   );
+
+  private matchesProduct(name: string | undefined): boolean {
+    const query = this.productFilter().trim().toLowerCase();
+    return !query || (name ?? '').toLowerCase().includes(query);
+  }
 
   /** Contenance du produit choisi dans le formulaire (bouteilles + cl), sinon null. */
   allocationVolume(): number | null {

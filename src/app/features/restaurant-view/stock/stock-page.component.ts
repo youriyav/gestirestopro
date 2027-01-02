@@ -12,6 +12,7 @@ import {
   STOCK_KIND_TABS,
 } from '@app/core/services/stock-items.service';
 import { ServingMeasure, ServingMeasuresService } from '@app/core/services/serving-measures.service';
+import { Department, DepartmentsService } from '@app/core/services/departments.service';
 import { formatStockQuantity } from '@app/shared/helpers/units';
 import { BottleInputComponent } from '@app/components/ui/bottle-input/bottle-input.component';
 import { ToastService } from '@app/shared/services/toast.service';
@@ -46,7 +47,20 @@ export class StockPageComponent implements OnInit {
   loading = signal(true);
   kind = signal<StockItemKind>('ingredient');
   readonly kindTabs = STOCK_KIND_TABS;
-  readonly visibleItems = computed(() => this.items().filter((item) => item.kind === this.kind()));
+  departments = signal<Department[]>([]);
+  search = signal('');
+  /** '' = tous, 'none' = sans département, sinon l'id. */
+  departmentFilter = signal('');
+  readonly visibleItems = computed(() => {
+    const query = this.search().trim().toLowerCase();
+    const department = this.departmentFilter();
+    return this.items().filter(
+      (item) =>
+        item.kind === this.kind() &&
+        item.name.toLowerCase().includes(query) &&
+        (!department || (item.departmentId ?? 'none') === department),
+    );
+  });
 
   itemDialog = signal<ItemDialogState | null>(null);
   levelItem = signal<StockItem | null>(null);
@@ -70,6 +84,7 @@ export class StockPageComponent implements OnInit {
     private stockItemsService: StockItemsService,
     private toastService: ToastService,
     private servingMeasuresService: ServingMeasuresService,
+    private departmentsService: DepartmentsService,
   ) {
     this.itemForm = this.fb.group({
       name: ['', [Validators.required]],
@@ -80,6 +95,7 @@ export class StockPageComponent implements OnInit {
       containerVolumeCl: [null, [Validators.min(1)]],
       servingMeasureId: [null],
       servingsPerBottle: [null, [Validators.min(0.5)]],
+      departmentId: [null],
     });
 
     this.movementForm = this.fb.group({
@@ -91,6 +107,10 @@ export class StockPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadAll();
+    this.departmentsService.findAll().subscribe({
+      next: (response) => this.departments.set(response.data ?? []),
+      error: () => this.toastService.error('Impossible de charger les départements.'),
+    });
     this.servingMeasuresService.findAll().subscribe({
       next: (response) => this.measures.set(response.data ?? []),
       error: () => this.toastService.error('Impossible de charger les mesures de détail.'),
@@ -125,8 +145,14 @@ export class StockPageComponent implements OnInit {
     });
   }
 
+  departmentName(item: StockItem): string | null {
+    return this.departments().find((department) => department.id === item.departmentId)?.name ?? null;
+  }
+
   openCreateItem(): void {
-    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null, containerVolumeCl: null, servingMeasureId: null, servingsPerBottle: null });
+    const filter = this.departmentFilter();
+    const departmentId = filter && filter !== 'none' ? filter : null;
+    this.itemForm.reset({ name: '', kind: this.kind(), unit: '', alertThreshold: 0, costPerUnit: null, containerVolumeCl: null, servingMeasureId: null, servingsPerBottle: null, departmentId });
     this.movements.set([]);
     this.itemDialog.set({ mode: 'create', item: null });
   }
@@ -141,6 +167,7 @@ export class StockPageComponent implements OnInit {
       containerVolumeCl: item.containerVolumeCl ?? null,
       servingMeasureId: item.servingMeasureId ?? null,
       servingsPerBottle: item.servingsPerBottle ?? item.servingMeasure?.perBottle ?? null,
+      departmentId: item.departmentId ?? null,
     });
     this.movementForm.reset({ type: 'reception', quantity: null, reason: '' });
     this.itemDialog.set({ mode: 'edit', item });

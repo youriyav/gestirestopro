@@ -86,7 +86,7 @@
         @if (c.percent !== null) {
           <p class="text-sm font-semibold" [class]="c.percent >= 0 ? 'text-menu-success' : 'text-menu-error'">
             {{ c.percent >= 0 ? '▲ +' : '▼ ' }}{{ c.percent }} %
-            <span class="font-normal text-menu-ink-soft">vs {{ periodInfo().previous.toLowerCase() }}, au même moment</span>
+            <span class="font-normal text-menu-ink-soft">vs {{ periodInfo().previous.toLowerCase() }}{{ period() === 'yesterday' ? '' : ', au même moment' }}</span>
           </p>
         }
       }

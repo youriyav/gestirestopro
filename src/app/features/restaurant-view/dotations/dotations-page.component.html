@@ -71,6 +71,15 @@
         </form>
       }
 
+      <input
+        type="search"
+        [value]="productFilter()"
+        (input)="productFilter.set($any($event.target).value)"
+        class="p-2.5 rounded-xl border border-menu-cream-2 bg-white text-sm w-full sm:w-72 mb-4"
+        placeholder="Filtrer par produit"
+        aria-label="Filtrer par produit"
+      />
+
       <div class="bg-white rounded-2xl border border-menu-cream-2 overflow-hidden mb-4">
         <table class="w-full text-sm">
           <thead>
@@ -88,8 +97,10 @@
               <tr><td colspan="6" class="px-6 py-6 text-center text-menu-ink-soft">Chargement...</td></tr>
             } @else if (balances().length === 0) {
               <tr><td colspan="6" class="px-6 py-6 text-center text-menu-ink-soft">Rien d'attribué à ce caissier.</td></tr>
+            } @else if (visibleBalances().length === 0) {
+              <tr><td colspan="6" class="px-6 py-6 text-center text-menu-ink-soft">Aucun produit ne correspond au filtre.</td></tr>
             } @else {
-              @for (balance of balances(); track balance.stockItemId) {
+              @for (balance of visibleBalances(); track balance.stockItemId) {
                 @if (editingItemId() === balance.stockItemId) {
                   <tr class="border-t border-menu-cream-2 bg-menu-cream">
                     <td colspan="6" class="px-6 py-3">
@@ -146,7 +157,7 @@
               }
             }
           </tbody>
-          @if (balances().length > 0) {
+          @if (visibleBalances().length > 0) {
             <tfoot>
               <tr class="border-t border-menu-cream-2">
                 <td colspan="4" class="px-6 py-3 text-right text-xs uppercase tracking-wide text-menu-ink-soft font-semibold">Total coût vendu</td>
@@ -158,7 +169,7 @@
         </table>
       </div>
 
-      @if (cashierMovements().length > 0) {
+      @if (visibleMovements().length > 0) {
         <div class="bg-white rounded-2xl border border-menu-cream-2 px-6 py-4">
           <h3 class="font-menu-heading font-bold text-sm text-menu-ink mb-3">Historique de la dotation</h3>
           <table class="w-full text-sm">
@@ -172,7 +183,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (movement of cashierMovements(); track movement.id) {
+              @for (movement of visibleMovements(); track movement.id) {
                 <tr class="border-t border-menu-cream-2">
                   <td class="py-2 text-menu-ink-soft">{{ movement.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td class="py-2 text-menu-ink">{{ cashierMovementLabels[movement.type] }}</td>
